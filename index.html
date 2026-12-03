@@ -136,7 +136,7 @@
   <div id="root"></div>
 
   <script type="text/babel">
-    const { useState, useEffect, useMemo, useRef } = React;
+    const { useState, useEffect, useMemo, useRef, useId } = React;
 
     // =========================================================================
     // 1. LUCIDE ICON HELPER
@@ -573,124 +573,725 @@
     };
 
     // =========================================================================
-    // 3. CUTE CHIBI ANIME CHARACTER SVG GENERATOR (16 DISTINCT TYPES)
+    // 3. HIGH-CRAFT PASTEL CHIBI ANIME AVATAR ILLUSTRATIONS (ALL 16 TYPES)
     // =========================================================================
     const CharacterAvatar = ({ type = 'INFP', size = 112, className = '' }) => {
+      const uid = useId().replace(/:/g, '');
       const p = PERSONALITIES[type] || PERSONALITIES.INFP;
       const theme = GROUP_THEMES[p.group] || GROUP_THEMES.NF;
 
-      const hairStyles = {
-        NT: (
-          <g>
-            <path d="M24 46 C24 20, 76 20, 76 46 C78 34, 68 16, 50 16 C32 16, 22 34, 24 46 Z" fill={theme.primaryDark} />
-            <path d="M30 34 L38 48 L46 33 L54 49 L64 33 L70 45" fill="none" stroke={theme.primaryDark} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-            <polygon points="74,22 77,28 83,31 77,34 74,40 71,34 65,31 71,28" fill="#FFD166" />
-          </g>
-        ),
-        NF: (
-          <g>
-            <ellipse cx="25" cy="52" rx="10" ry="18" fill={theme.primary} />
-            <ellipse cx="75" cy="52" rx="10" ry="18" fill={theme.primary} />
-            <path d="M24 46 C24 20, 76 20, 76 46 C72 30, 28 30, 24 46 Z" fill={theme.primary} />
-            <path d="M33 35 Q42 46 50 35 Q58 46 67 35" fill="none" stroke={theme.primary} strokeWidth="4.5" strokeLinecap="round" />
-            <circle cx="68" cy="25" r="5" fill="#FF9EBB" />
-            <circle cx="74" cy="29" r="4" fill="#FFC2D1" />
-          </g>
-        ),
-        SJ: (
-          <g>
-            <path d="M25 48 C25 21, 75 21, 75 48 L77 64 L69 62 L67 36 L33 36 L31 62 L23 64 Z" fill={theme.primaryDark} />
-            <path d="M28 35 Q50 27 72 35" fill="none" stroke={theme.primaryDark} strokeWidth="6" strokeLinecap="round" />
-            <rect x="42" y="21" width="16" height="6" rx="3" fill="#FFD166" />
-          </g>
-        ),
-        SP: (
-          <g>
-            <circle cx="26" cy="30" r="9" fill={theme.primary} />
-            <circle cx="74" cy="30" r="9" fill={theme.primary} />
-            <path d="M24 47 C24 22, 76 22, 76 47 C68 33, 58 44, 50 34 C42 44, 32 33, 24 47 Z" fill={theme.primary} />
-            <circle cx="26" cy="30" r="4" fill="#FFE5D2" />
-            <circle cx="74" cy="30" r="4" fill="#FFE5D2" />
-          </g>
-        ),
+      // Per-type detailed anime appearance palette & expression config
+      const CHAR_PROFILES = {
+        INTJ: {
+          ringTop: '#D9C7FF', ringBot: '#8D6CE0', glow: '#B399F5',
+          hairMain: '#5C447A', hairDark: '#3B2854', hairLight: '#8E73B3',
+          eyeTop: '#4A3170', eyeBot: '#9B7CE3',
+          outfitMain: '#473766', outfitAccent: '#E2D6FA', tieColor: '#7C5CC4',
+          eyeStyle: 'calm', mouthStyle: 'confident',
+        },
+        INTP: {
+          ringTop: '#E5DAFF', ringBot: '#A88EE8', glow: '#C9B5FA',
+          hairMain: '#B9ADD9', hairDark: '#8B7EB0', hairLight: '#E5DEFA',
+          eyeTop: '#6A569E', eyeBot: '#B8A6EB',
+          outfitMain: '#9D88CC', outfitAccent: '#FFFFFF', tieColor: '#D6C7FA',
+          eyeStyle: 'dreamy', mouthStyle: 'curious',
+        },
+        ENTJ: {
+          ringTop: '#DFC7FF', ringBot: '#7B4FD4', glow: '#B18DF5',
+          hairMain: '#4E3173', hairDark: '#2E1A4A', hairLight: '#835EB5',
+          eyeTop: '#59298C', eyeBot: '#B47AEA',
+          outfitMain: '#3E275E', outfitAccent: '#F5D061', tieColor: '#7E52C4',
+          eyeStyle: 'sharp', mouthStyle: 'confident',
+        },
+        ENTP: {
+          ringTop: '#E4DCFF', ringBot: '#9A84DE', glow: '#C2B2F5',
+          hairMain: '#A6A2C9', hairDark: '#75719C', hairLight: '#D5D2ED',
+          eyeTop: '#5E5894', eyeBot: '#A49CE0',
+          outfitMain: '#8A84B8', outfitAccent: '#FFFFFF', tieColor: '#FFD166',
+          eyeStyle: 'wink', mouthStyle: 'smirk',
+        },
+        INFJ: {
+          ringTop: '#C9F2DC', ringBot: '#3D9E6C', glow: '#86D9AE',
+          hairMain: '#3D7A5E', hairDark: '#234F3B', hairLight: '#6EB594',
+          eyeTop: '#266949', eyeBot: '#6CD19E',
+          outfitMain: '#2E634B', outfitAccent: '#FFF8EC', tieColor: '#88D4AE',
+          eyeStyle: 'gentle', mouthStyle: 'softSmile',
+        },
+        INFP: {
+          ringTop: '#FFE0EC', ringBot: '#F294B8', glow: '#FFB8D3',
+          hairMain: '#FAD0DF', hairDark: '#E09BB5', hairLight: '#FFF0F5',
+          eyeTop: '#C75885', eyeBot: '#FFA8CA',
+          outfitMain: '#F7B7CF', outfitAccent: '#FFFFFF', tieColor: '#FF85B3',
+          eyeStyle: 'sparkle', mouthStyle: 'sweetSmile',
+        },
+        ENFJ: {
+          ringTop: '#CCF5DF', ringBot: '#37A870', glow: '#7EE0AE',
+          hairMain: '#45A175', hairDark: '#276E4C', hairLight: '#7ED4AB',
+          eyeTop: '#23754E', eyeBot: '#6FE0A9',
+          outfitMain: '#31875E', outfitAccent: '#FFFFFF', tieColor: '#FFD166',
+          eyeStyle: 'sparkle', mouthStyle: 'openSmile',
+        },
+        ENFP: {
+          ringTop: '#FFE4D4', ringBot: '#F28D6B', glow: '#FFB89E',
+          hairMain: '#F2A488', hairDark: '#C96E51', hairLight: '#FFD1BF',
+          eyeTop: '#B85437', eyeBot: '#FFA382',
+          outfitMain: '#F59373', outfitAccent: '#FFFDF8', tieColor: '#FFD166',
+          eyeStyle: 'happyArc', mouthStyle: 'openSmile',
+        },
+        ISTJ: {
+          ringTop: '#D9EEFF', ringBot: '#4A93CC', glow: '#96C9F2',
+          hairMain: '#B9C8D9', hairDark: '#8295AB', hairLight: '#E4EEF7',
+          eyeTop: '#366899', eyeBot: '#7DB5E8',
+          outfitMain: '#3C648C', outfitAccent: '#FFFFFF', tieColor: '#6999C7',
+          eyeStyle: 'calm', mouthStyle: 'softSmile',
+        },
+        ISFJ: {
+          ringTop: '#FFE0DB', ringBot: '#E88379', glow: '#F7B2AA',
+          hairMain: '#ED988E', hairDark: '#C2665B', hairLight: '#FFC9C2',
+          eyeTop: '#AD4D44', eyeBot: '#F29A91',
+          outfitMain: '#E88479', outfitAccent: '#FFFDF8', tieColor: '#FFD6D1',
+          eyeStyle: 'gentle', mouthStyle: 'sweetSmile',
+        },
+        ESTJ: {
+          ringTop: '#D1E7FF', ringBot: '#2E6FB3', glow: '#84B7EB',
+          hairMain: '#2C496E', hairDark: '#192D47', hairLight: '#567BA8',
+          eyeTop: '#1E4C80', eyeBot: '#5A9BE0',
+          outfitMain: '#26466D', outfitAccent: '#FFFFFF', tieColor: '#487CB5',
+          eyeStyle: 'sharp', mouthStyle: 'confident',
+        },
+        ESFJ: {
+          ringTop: '#D9F1FF', ringBot: '#4FA8DB', glow: '#99D6FA',
+          hairMain: '#8AC9EB', hairDark: '#5296BD', hairLight: '#C7EAFC',
+          eyeTop: '#2E7AA6', eyeBot: '#78C8F5',
+          outfitMain: '#6BB8E3', outfitAccent: '#FFFFFF', tieColor: '#B8E4FC',
+          eyeStyle: 'happyArc', mouthStyle: 'openSmile',
+        },
+        ISTP: {
+          ringTop: '#FCE6CC', ringBot: '#CC823D', glow: '#EBB37C',
+          hairMain: '#9E683C', hairDark: '#694020', hairLight: '#C99163',
+          eyeTop: '#6B4220', eyeBot: '#C4844D',
+          outfitMain: '#B5743A', outfitAccent: '#F5DFC6', tieColor: '#524944',
+          eyeStyle: 'calm', mouthStyle: 'smirk',
+        },
+        ISFP: {
+          ringTop: '#FFECDB', ringBot: '#E69B6C', glow: '#F7C4A3',
+          hairMain: '#F2CBAE', hairDark: '#C99B79', hairLight: '#FFF0E3',
+          eyeTop: '#9E6844', eyeBot: '#E0A47B',
+          outfitMain: '#E8B695', outfitAccent: '#FFFDF8', tieColor: '#F7D8C3',
+          eyeStyle: 'gentle', mouthStyle: 'sweetSmile',
+        },
+        ESTP: {
+          ringTop: '#FFE5C7', ringBot: '#EB8428', glow: '#FFB775',
+          hairMain: '#EB8B34', hairDark: '#B85D12', hairLight: '#FFB978',
+          eyeTop: '#A8520D', eyeBot: '#F59E4E',
+          outfitMain: '#E67E22', outfitAccent: '#FFFFFF', tieColor: '#FFD166',
+          eyeStyle: 'sharp', mouthStyle: 'openSmile',
+        },
+        ESFP: {
+          ringTop: '#FFE6CE', ringBot: '#F08843', glow: '#FFBA8A',
+          hairMain: '#F5AE58', hairDark: '#C97B24', hairLight: '#FFD69E',
+          eyeTop: '#B56918', eyeBot: '#F7B363',
+          outfitMain: '#F2864B', outfitAccent: '#FFF5EB', tieColor: '#FF8FAB',
+          eyeStyle: 'wink', mouthStyle: 'openSmile',
+        },
       };
 
-      const accessories = {
-        INTJ: <rect x="33" y="47" width="13" height="9" rx="2.5" fill="none" stroke="#3D3554" strokeWidth="2" />,
-        INTP: <circle cx="78" cy="24" r="3" fill="#8B6CD9" />,
-        ENTJ: <path d="M40 20 L45 13 L50 19 L55 13 L60 20 Z" fill="#FFD166" stroke="#E09F1F" strokeWidth="1.5" />,
-        ENTP: <path d="M77 42 L83 36 L80 44 L85 45 L78 51 Z" fill="#FFD166" />,
-        INFJ: <path d="M50 17 C47 13, 41 15, 43 20 C45 23, 50 26, 50 26 C50 26, 55 23, 57 20 C59 15, 53 13, 50 17 Z" fill="#FF8FAB" />,
-        INFP: <circle cx="28" cy="26" r="3.5" fill="#FFAFCC" />,
-        ENFJ: <circle cx="50" cy="17" r="4" fill="#FFD166" />,
-        ENFP: <path d="M22 22 L24 26 L28 28 L24 30 L22 34 L20 30 L16 28 L20 26 Z" fill="#FFD166" />,
-        ISTJ: <path d="M33 45 L46 45 M54 45 L67 45" stroke="#3D3554" strokeWidth="2.2" strokeLinecap="round" />,
-        ISFJ: <circle cx="73" cy="36" r="3.5" fill="#FF9EBB" />,
-        ESTJ: <rect x="44" y="83" width="12" height="5" rx="1.5" fill="#FFD166" />,
-        ESFJ: <circle cx="31" cy="63" r="3" fill="#FF8FAB" />,
-        ISTP: <path d="M25 36 Q50 24 75 36" fill="none" stroke="#475569" strokeWidth="3.5" strokeLinecap="round" />,
-        ISFP: <path d="M69 24 Q75 19 80 25 Q75 30 69 24 Z" fill="#FF9EBB" />,
-        ESTP: <path d="M33 48 L46 48 L44 55 L35 55 Z" fill="#3D3554" opacity="0.18" />,
-        ESFP: <circle cx="22" cy="44" r="2.5" fill="#FF8FAB" />,
+      const c = CHAR_PROFILES[type] || CHAR_PROFILES.INFP;
+
+      // Back hair layers customized for each character silhouette
+      const renderBackHair = () => {
+        switch (type) {
+          case 'INTP':
+            return (
+              <g>
+                <path d="M22 44 C14 62, 16 84, 28 92 C34 86, 32 68, 34 54 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M78 44 C86 62, 84 84, 72 92 C66 86, 68 68, 66 54 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M18 52 C12 68, 15 82, 22 88" fill="none" stroke={c.hairLight} strokeWidth="2.5" strokeLinecap="round" />
+                <path d="M82 52 C88 68, 85 82, 78 88" fill="none" stroke={c.hairLight} strokeWidth="2.5" strokeLinecap="round" />
+              </g>
+            );
+          case 'ENTJ':
+            return (
+              <g>
+                <path d="M23 42 C14 60, 15 84, 24 94 L35 90 L35 52 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M77 42 C86 60, 85 84, 76 94 L65 90 L65 52 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M20 56 Q15 70 22 84" fill="none" stroke={c.hairLight} strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M80 56 Q85 70 78 84" fill="none" stroke={c.hairLight} strokeWidth="2.2" strokeLinecap="round" />
+              </g>
+            );
+          case 'INFJ':
+            return (
+              <g>
+                <path d="M23 44 C16 58, 17 76, 27 83 C33 78, 33 62, 34 50 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M77 44 C84 58, 83 76, 73 83 C67 78, 67 62, 66 50 Z" fill={`url(#hairGrad-${uid})`} />
+              </g>
+            );
+          case 'INFP':
+            return (
+              <g>
+                <path d="M21 42 C11 58, 12 82, 23 93 C28 88, 28 74, 33 58 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M79 42 C89 58, 88 82, 77 93 C72 88, 72 74, 67 58 Z" fill={`url(#hairGrad-${uid})`} />
+                <circle cx="17" cy="70" r="5" fill={c.hairMain} />
+                <circle cx="83" cy="70" r="5" fill={c.hairMain} />
+              </g>
+            );
+          case 'ENFJ':
+            return (
+              <g>
+                <path d="M22 42 C14 56, 16 74, 26 82 L35 76 L34 48 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M78 42 C86 56, 84 74, 74 82 L65 76 L66 48 Z" fill={`url(#hairGrad-${uid})`} />
+              </g>
+            );
+          case 'ENFP':
+            return (
+              <g>
+                <path d="M23 44 C15 57, 17 74, 27 80 L34 72 L34 50 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M77 44 C85 57, 83 74, 73 80 L66 72 L66 50 Z" fill={`url(#hairGrad-${uid})`} />
+              </g>
+            );
+          case 'ISFJ':
+            return (
+              <g>
+                <path d="M24 44 C18 58, 19 75, 29 82 L35 76 L34 50 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M76 44 C82 58, 81 75, 71 82 L65 76 L66 50 Z" fill={`url(#hairGrad-${uid})`} />
+              </g>
+            );
+          case 'ESFJ':
+            return (
+              <g>
+                <path d="M24 44 C17 55, 19 69, 29 74 L35 67 L34 48 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M76 44 C83 55, 81 69, 71 74 L65 67 L66 48 Z" fill={`url(#hairGrad-${uid})`} />
+              </g>
+            );
+          case 'ESFP':
+            return (
+              <g>
+                <path d="M22 42 C13 58, 14 80, 25 90 C31 84, 32 68, 34 52 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M78 42 C87 58, 86 80, 75 90 C69 84, 68 68, 66 52 Z" fill={`url(#hairGrad-${uid})`} />
+              </g>
+            );
+          default:
+            return (
+              <g>
+                <path d="M26 45 C23 55, 24 65, 29 69 L33 60 Z" fill={c.hairDark} />
+                <path d="M74 45 C77 55, 76 65, 71 69 L67 60 Z" fill={c.hairDark} />
+              </g>
+            );
+        }
       };
 
-      const isHappyMouth = ['ENFP', 'ESFP', 'ESFJ', 'ENTP', 'ENFJ'].includes(type);
-      const isCalmMouth = ['INTJ', 'ISTJ', 'ISTP'].includes(type);
+      // Front hair & bangs customized for each character
+      const renderFrontHair = () => {
+        switch (type) {
+          case 'INTJ':
+            return (
+              <g>
+                <path d="M24 49 C22 22, 78 22, 76 49 C74 33, 62 26, 50 28 C38 26, 26 33, 24 49 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M47 26 C42 36, 34 43, 28 47 C35 45, 43 40, 48 33 Z" fill={c.hairMain} />
+                <path d="M51 26 C57 36, 65 43, 72 47 C64 45, 56 40, 51 33 Z" fill={c.hairMain} />
+                <path d="M34 31 Q42 29 46 33" fill="none" stroke={c.hairLight} strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M54 33 Q58 29 66 31" fill="none" stroke={c.hairLight} strokeWidth="2.2" strokeLinecap="round" />
+              </g>
+            );
+          case 'INTP':
+            return (
+              <g>
+                <path d="M23 50 C22 20, 78 20, 77 50 C73 33, 58 28, 50 32 C42 28, 27 33, 23 50 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M44 27 Q35 39 27 52" fill="none" stroke={c.hairDark} strokeWidth="1.6" strokeLinecap="round" />
+                <path d="M56 27 Q65 39 73 52" fill="none" stroke={c.hairDark} strokeWidth="1.6" strokeLinecap="round" />
+                <path d="M35 30 Q43 27 47 31" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+              </g>
+            );
+          case 'ENTJ':
+            return (
+              <g>
+                <path d="M23 50 C22 21, 78 21, 77 50 C72 32, 57 27, 48 31 C39 27, 28 33, 23 50 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M48 26 C40 35, 30 43, 25 53 C32 46, 42 38, 49 32 Z" fill={c.hairMain} />
+                <path d="M50 26 C59 35, 69 43, 75 53 C68 46, 58 38, 50 32 Z" fill={c.hairMain} />
+                <path d="M33 31 Q41 27 46 30" fill="none" stroke={c.hairLight} strokeWidth="2.2" strokeLinecap="round" />
+              </g>
+            );
+          case 'ENTP':
+            return (
+              <g>
+                <path d="M23 48 C21 21, 79 21, 77 48 C70 34, 59 38, 50 31 C41 38, 30 34, 23 48 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M35 28 L39 42 L45 33 L51 43 L57 32 L64 41" fill="none" stroke={c.hairMain} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M49 21 Q54 15 58 19" fill="none" stroke={c.hairMain} strokeWidth="2.8" strokeLinecap="round" />
+              </g>
+            );
+          case 'INFJ':
+            return (
+              <g>
+                <path d="M23 50 C22 21, 78 21, 77 50 C72 33, 58 29, 49 33 C40 29, 28 33, 23 50 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M30 36 Q40 43 49 33 Q59 43 70 36" fill="none" stroke={c.hairDark} strokeWidth="2" strokeLinecap="round" />
+                <path d="M34 30 Q43 27 48 30" fill="none" stroke={c.hairLight} strokeWidth="2.2" strokeLinecap="round" />
+              </g>
+            );
+          case 'INFP':
+            return (
+              <g>
+                <path d="M22 50 C21 20, 79 20, 78 50 C72 34, 60 39, 50 34 C40 39, 28 34, 22 50 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M32 34 L36 44 L43 35 L50 44 L57 35 L64 44 L68 34" fill="none" stroke={c.hairMain} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                {/* Cute Pastel Flower Crown */}
+                <g>
+                  <circle cx="32" cy="27" r="4.5" fill="#FF9EBB" />
+                  <circle cx="32" cy="27" r="1.8" fill="#FFF3B0" />
+                  <circle cx="43" cy="23" r="5" fill="#FFFFFF" stroke="#FFB5CC" strokeWidth="1.2" />
+                  <circle cx="43" cy="23" r="2" fill="#FFD166" />
+                  <circle cx="56" cy="23" r="5" fill="#FFC2D4" />
+                  <circle cx="56" cy="23" r="1.8" fill="#FFFFFF" />
+                  <circle cx="67" cy="27" r="4.5" fill="#BDE0FE" />
+                  <circle cx="67" cy="27" r="1.7" fill="#FFF3B0" />
+                  <path d="M37 25 L40 21 M60 22 L63 25" stroke="#7AE582" strokeWidth="2.2" strokeLinecap="round" />
+                </g>
+              </g>
+            );
+          case 'ENFJ':
+            return (
+              <g>
+                <path d="M23 49 C22 21, 78 21, 77 49 C71 33, 58 29, 50 33 C42 29, 29 33, 23 49 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M31 35 Q41 42 50 33 Q59 42 69 35" fill="none" stroke={c.hairDark} strokeWidth="2" strokeLinecap="round" />
+                <path d="M35 29 Q44 26 49 30" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" opacity="0.65" />
+              </g>
+            );
+          case 'ENFP':
+            return (
+              <g>
+                <path d="M23 48 C22 21, 78 21, 77 48 C70 35, 58 38, 50 33 C42 38, 30 35, 23 48 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M33 34 L38 43 L45 35 L52 43 L59 35 L66 42" fill="none" stroke={c.hairMain} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                {/* Cute Star Hairclip */}
+                <polygon
+                  points="67,26 69,30 73,30 70,33 71,37 67,34 63,37 64,33 61,30 65,30"
+                  fill="#FFD166"
+                  stroke="#E09F1F"
+                  strokeWidth="1"
+                />
+              </g>
+            );
+          case 'ISTJ':
+            return (
+              <g>
+                <path d="M25 47 C24 21, 76 21, 75 47 C72 32, 60 28, 45 30 C33 31, 27 36, 25 47 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M43 26 C40 34, 34 39, 28 42" fill="none" stroke={c.hairDark} strokeWidth="2" strokeLinecap="round" />
+                <path d="M48 27 Q58 27 67 31" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" opacity="0.7" />
+              </g>
+            );
+          case 'ISFJ':
+            return (
+              <g>
+                <path d="M24 49 C23 21, 77 21, 76 49 C71 36, 60 39, 50 36 C40 39, 29 36, 24 49 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M32 34 L36 43 L43 35 L50 43 L57 35 L64 43 L68 34" fill="none" stroke={c.hairMain} strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+                <rect x="65" y="31" width="7" height="3" rx="1.5" transform="rotate(20 65 31)" fill="#FFFFFF" />
+              </g>
+            );
+          case 'ESTJ':
+            return (
+              <g>
+                <path d="M24 48 C23 21, 77 21, 76 48 C72 31, 58 27, 46 31 C35 34, 27 38, 24 48 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M45 26 C49 34, 59 39, 71 42" fill="none" stroke={c.hairDark} strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M32 31 Q40 27 45 29" fill="none" stroke={c.hairLight} strokeWidth="2.2" strokeLinecap="round" />
+              </g>
+            );
+          case 'ESFJ':
+            return (
+              <g>
+                <path d="M24 48 C23 21, 77 21, 76 48 C71 34, 58 30, 50 34 C42 30, 29 34, 24 48 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M32 35 Q41 42 50 34 Q59 42 68 35" fill="none" stroke={c.hairDark} strokeWidth="1.8" strokeLinecap="round" />
+              </g>
+            );
+          case 'ISTP':
+            return (
+              <g>
+                <path d="M25 46 C24 24, 76 24, 75 46 L70 38 L58 43 L50 37 L42 43 L30 38 Z" fill={`url(#hairGrad-${uid})`} />
+                {/* Stylish Explorer Cap */}
+                <path d="M26 35 C26 19, 74 19, 74 35 Z" fill="#D49555" stroke="#8C5828" strokeWidth="1.8" />
+                <path d="M24 35 Q50 29 78 37 Q52 40 24 35 Z" fill="#B5743A" stroke="#8C5828" strokeWidth="1.6" />
+                <circle cx="50" cy="27" r="3" fill="#FFF3D6" />
+              </g>
+            );
+          case 'ISFP':
+            return (
+              <g>
+                <path d="M23 48 C21 20, 79 20, 77 48 C70 35, 59 39, 50 33 C41 39, 30 35, 23 48 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M33 33 L39 42 L46 34 L53 42 L60 33 L67 41" fill="none" stroke={c.hairMain} strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M48 21 Q53 16 57 20" fill="none" stroke={c.hairMain} strokeWidth="2.6" strokeLinecap="round" />
+              </g>
+            );
+          case 'ESTP':
+            return (
+              <g>
+                <path d="M24 47 C22 22, 78 22, 76 47 L69 36 L61 42 L53 33 L45 42 L37 35 L29 43 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M35 24 L39 17 L45 23 L52 15 L58 23 L65 18 L66 25" fill={c.hairMain} />
+              </g>
+            );
+          case 'ESFP':
+            return (
+              <g>
+                <path d="M23 49 C22 21, 78 21, 77 49 C71 33, 58 29, 49 33 C40 29, 29 33, 23 49 Z" fill={`url(#hairGrad-${uid})`} />
+                <path d="M32 35 Q41 42 49 33 Q59 42 68 35" fill="none" stroke={c.hairDark} strokeWidth="1.8" strokeLinecap="round" />
+                <path d="M34 29 Q43 26 48 30" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+              </g>
+            );
+          default:
+            return null;
+        }
+      };
+
+      // Detailed anime eyes with catchlights, eyelashes & expressions
+      const renderEyes = () => {
+        const renderSingleAnimeEye = (cx, cy, isRight = false) => {
+          if (c.eyeStyle === 'happyArc') {
+            return (
+              <g key={cx}>
+                <path
+                  d={`M${cx - 5.5} ${cy + 1.5} Q${cx} ${cy - 5.5} ${cx + 5.5} ${cy + 1.5}`}
+                  fill="none"
+                  stroke="#3D3554"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
+                <path
+                  d={isRight ? `M${cx + 4.5} ${cy - 0.5} L${cx + 6.5} ${cy - 2}` : `M${cx - 4.5} ${cy - 0.5} L${cx - 6.5} ${cy - 2}`}
+                  stroke="#3D3554"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
+              </g>
+            );
+          }
+
+          if (c.eyeStyle === 'wink' && isRight) {
+            return (
+              <g key={cx}>
+                <path
+                  d={`M${cx - 5.5} ${cy - 1.5} L${cx + 3.5} ${cy + 1} L${cx - 5} ${cy + 3.5}`}
+                  fill="none"
+                  stroke="#3D3554"
+                  strokeWidth="2.3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </g>
+            );
+          }
+
+          const ry = c.eyeStyle === 'sharp' ? 5.2 : c.eyeStyle === 'calm' ? 5.5 : 6.1;
+
+          return (
+            <g key={cx}>
+              {/* Eye White */}
+              <ellipse cx={cx} cy={cy} rx="5.2" ry={ry} fill="#FFFFFF" />
+              {/* Iris with Gradient */}
+              <ellipse cx={cx} cy={cy + 0.4} rx="4.6" ry={ry - 0.5} fill={`url(#eyeGrad-${uid})`} />
+              {/* Pupil */}
+              <ellipse cx={cx} cy={cy + 0.6} rx="2.3" ry={ry - 2.3} fill="#2A2040" />
+              {/* Upper Eyelash Arch */}
+              <path
+                d={`M${cx - 5.6} ${cy - 1.2} Q${cx} ${cy - ry - 2.2} ${cx + 5.6} ${cy - 1.2}`}
+                fill="none"
+                stroke="#3D3554"
+                strokeWidth="2.3"
+                strokeLinecap="round"
+              />
+              {/* Side Eyelash Flick */}
+              <path
+                d={isRight ? `M${cx + 5} ${cy - 1.5} L${cx + 6.8} ${cy - 3}` : `M${cx - 5} ${cy - 1.5} L${cx - 6.8} ${cy - 3}`}
+                stroke="#3D3554"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+              {/* Main Large Catchlight */}
+              <circle cx={cx - 1.7} cy={cy - 1.7} r="1.85" fill="#FFFFFF" />
+              {/* Secondary Sparkle Catchlight */}
+              <circle cx={cx + 1.8} cy={cy + 1.8} r="0.95" fill="#FFFFFF" opacity="0.9" />
+            </g>
+          );
+        };
+
+        return (
+          <g>
+            {/* Eyebrows */}
+            {c.eyeStyle === 'sharp' ? (
+              <g stroke="#3D3554" strokeWidth="1.7" strokeLinecap="round" fill="none">
+                <path d="M34 44.5 L43 46.5" />
+                <path d="M66 44.5 L57 46.5" />
+              </g>
+            ) : (
+              <g stroke="#3D3554" strokeWidth="1.6" strokeLinecap="round" fill="none">
+                <path d="M34.5 45.5 Q39 43.8 43.5 45.5" />
+                <path d="M56.5 45.5 Q61 43.8 65.5 45.5" />
+              </g>
+            )}
+            {renderSingleAnimeEye(39.2, 52.5, false)}
+            {renderSingleAnimeEye(60.8, 52.5, true)}
+          </g>
+        );
+      };
+
+      // Mouth expressions
+      const renderMouth = () => {
+        switch (c.mouthStyle) {
+          case 'openSmile':
+            return (
+              <g>
+                <path d="M45.5 61 Q50 67.5 54.5 61 Z" fill="#FF7597" stroke="#3D3554" strokeWidth="1.6" strokeLinejoin="round" />
+                <path d="M47 63.5 Q50 65.5 53 63.5" fill="#FFA8BD" />
+              </g>
+            );
+          case 'smirk':
+            return (
+              <path d="M46 62.2 Q51 64 55 60.5" fill="none" stroke="#3D3554" strokeWidth="1.9" strokeLinecap="round" />
+            );
+          case 'curious':
+            return (
+              <circle cx="50.5" cy="62.2" r="2.1" fill="#FF8FAB" stroke="#3D3554" strokeWidth="1.5" />
+            );
+          case 'confident':
+            return (
+              <path d="M45.5 61.5 Q50 64.5 54.5 61" fill="none" stroke="#3D3554" strokeWidth="1.9" strokeLinecap="round" />
+            );
+          case 'sweetSmile':
+            return (
+              <path d="M46 61.2 Q48 63.6 50 61.6 Q52 63.6 54 61.2" fill="none" stroke="#3D3554" strokeWidth="1.8" strokeLinecap="round" />
+            );
+          default:
+            return (
+              <path d="M46 61.2 Q50 65 54 61.2" fill="none" stroke="#3D3554" strokeWidth="1.9" strokeLinecap="round" />
+            );
+        }
+      };
+
+      // Custom outfits, hands & props per MBTI type
+      const renderOutfitAndProps = () => {
+        return (
+          <g>
+            {/* Base Torso & Shoulders */}
+            <path
+              d="M27 91 C27 74, 73 74, 73 91 Z"
+              fill={c.outfitMain}
+              stroke="#3D3554"
+              strokeWidth="1.9"
+              strokeLinejoin="round"
+            />
+            {/* Inner Collar / Blouse */}
+            <path d="M41 75 L50 86 L59 75 Z" fill={c.outfitAccent} stroke="#3D3554" strokeWidth="1.5" strokeLinejoin="round" />
+
+            {/* Type-specific Tie, Ribbon, Brooch, or Hand Props */}
+            {['INTJ', 'ENTJ', 'ISTJ', 'ESTJ'].includes(type) && (
+              <path d="M48.5 78 L51.5 78 L52.5 88 L50 90 L47.5 88 Z" fill={c.tieColor} stroke="#3D3554" strokeWidth="1.2" />
+            )}
+
+            {['INTP', 'INFP', 'ISFJ', 'ESFJ'].includes(type) && (
+              <g>
+                <path d="M50 79 L44 76 L45 82 Z M50 79 L56 76 L55 82 Z" fill={c.tieColor} stroke="#3D3554" strokeWidth="1.2" strokeLinejoin="round" />
+                <circle cx="50" cy="79" r="2" fill="#FFFFFF" stroke="#3D3554" strokeWidth="1.2" />
+              </g>
+            )}
+
+            {type === 'ENFJ' && (
+              <circle cx="58" cy="83" r="2.5" fill="#FFD166" stroke="#3D3554" strokeWidth="1.2" />
+            )}
+
+            {/* Character-specific Hands & Signature Props */}
+            {type === 'INTJ' && (
+              <g>
+                {/* Round thin glasses */}
+                <circle cx="39.2" cy="52.5" r="7.4" fill="none" stroke="#3D3554" strokeWidth="1.5" />
+                <circle cx="60.8" cy="52.5" r="7.4" fill="none" stroke="#3D3554" strokeWidth="1.5" />
+                <line x1="46.6" y1="52" x2="53.4" y2="52" stroke="#3D3554" strokeWidth="1.5" />
+                {/* Thoughtful hand near chin */}
+                <circle cx="44" cy="72" r="3.6" fill="#FFE6D5" stroke="#3D3554" strokeWidth="1.5" />
+              </g>
+            )}
+
+            {type === 'INTP' && (
+              <g>
+                {/* Cute finger near lip */}
+                <circle cx="54.5" cy="69" r="3.4" fill="#FFE6D5" stroke="#3D3554" strokeWidth="1.5" />
+              </g>
+            )}
+
+            {type === 'ENTJ' && (
+              <g>
+                {/* Royal Tiara / Crown */}
+                <path
+                  d="M40 23 L43 15 L47.5 20 L50 13 L52.5 20 L57 15 L60 23 Z"
+                  fill="#FFE07D"
+                  stroke="#B88314"
+                  strokeWidth="1.4"
+                  strokeLinejoin="round"
+                />
+                <circle cx="50" cy="19" r="1.4" fill="#B47AEA" />
+              </g>
+            )}
+
+            {type === 'ENTP' && (
+              <g>
+                {/* Playful hand gesture */}
+                <circle cx="38" cy="72" r="3.6" fill="#FFE6D5" stroke="#3D3554" strokeWidth="1.5" />
+              </g>
+            )}
+
+            {type === 'ISTP' && (
+              <g>
+                {/* Holding a cool smartphone/gadget */}
+                <rect x="20" y="61" width="11" height="17" rx="2.5" transform="rotate(-10 20 61)" fill="#3D3554" stroke="#FFFFFF" strokeWidth="1.2" />
+                <rect x="22" y="63.5" width="7" height="11" rx="1" transform="rotate(-10 22 63.5)" fill="#7AD7F0" />
+                <circle cx="29" cy="73" r="3.4" fill="#FFE6D5" stroke="#3D3554" strokeWidth="1.5" />
+              </g>
+            )}
+
+            {type === 'ENFP' && (
+              <g>
+                {/* Cheerful wave hand */}
+                <circle cx="71" cy="71" r="3.8" fill="#FFE6D5" stroke="#3D3554" strokeWidth="1.5" />
+              </g>
+            )}
+
+            {type === 'ESFP' && (
+              <g>
+                {/* Ruffled festive neckline */}
+                <path d="M33 77 Q41 82 50 77 Q59 82 67 77" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
+              </g>
+            )}
+          </g>
+        );
+      };
+
+      // Floating themed sparkles, hearts, stars & leaves around the portrait
+      const renderFloatingAccents = () => {
+        if (['INFP', 'ISFJ', 'ESFP'].includes(type)) {
+          return (
+            <g>
+              <path d="M15 30 C13 27, 9 29, 11 32 C12 34, 15 36, 15 36 C15 36, 18 34, 19 32 C21 29, 17 27, 15 30 Z" fill="#FF8FAB" />
+              <path d="M85 26 C83.5 24, 80.5 25.5, 82 28 C83 29.5, 85 31, 85 31 C85 31, 87 29.5, 88 28 C89.5 25.5, 86.5 24, 85 26 Z" fill="#FFB3C6" />
+              <polygon points="84,74 85.5,77.5 89,79 85.5,80.5 84,84 82.5,80.5 79,79 82.5,77.5" fill="#FFE07D" />
+              <circle cx="17" cy="76" r="2.2" fill="#FFC2D4" />
+            </g>
+          );
+        }
+
+        if (['INFJ', 'ENFJ'].includes(type)) {
+          return (
+            <g>
+              <path d="M14 33 Q20 26 22 34 Q16 37 14 33 Z" fill="#6CD19E" />
+              <path d="M84 68 Q90 61 88 70 Q82 72 84 68 Z" fill="#88E0B4" />
+              <polygon points="82,25 83.5,28.5 87,30 83.5,31.5 82,35 80.5,31.5 77,30 80.5,28.5" fill="#FFE07D" />
+              <circle cx="18" cy="74" r="2.2" fill="#A3ECC6" />
+            </g>
+          );
+        }
+
+        if (['ENFP', 'ESTP', 'ENTP'].includes(type)) {
+          return (
+            <g>
+              <polygon points="16,25 18,29.5 22.5,31.5 18,33.5 16,38 14,33.5 9.5,31.5 14,29.5" fill="#FFD166" />
+              <polygon points="84,68 85.5,71.5 89,73 85.5,74.5 84,78 82.5,74.5 79,73 82.5,71.5" fill="#FFD166" />
+              <circle cx="83" cy="27" r="2.5" fill="#FFFFFF" />
+              <circle cx="17" cy="74" r="2.3" fill={c.glow} />
+            </g>
+          );
+        }
+
+        return (
+          <g>
+            <polygon points="16,26 17.5,30 21.5,31.5 17.5,33 16,37 14.5,33 10.5,31.5 14.5,30" fill="#FFFFFF" />
+            <polygon points="84,28 85.2,31 88.2,32.2 85.2,33.4 84,36.4 82.8,33.4 79.8,32.2 82.8,31" fill="#FFE07D" />
+            <circle cx="82" cy="75" r="2.4" fill="#FFFFFF" opacity="0.9" />
+            <circle cx="18" cy="73" r="2" fill={c.glow} />
+          </g>
+        );
+      };
 
       return (
         <div
-          className={`relative inline-flex items-center justify-center rounded-full select-none ${className}`}
+          className={`relative inline-flex items-center justify-center rounded-full select-none shrink-0 ${className}`}
           style={{
             width: size,
             height: size,
-            background: `radial-gradient(circle at 30% 25%, #FFFFFF 0%, ${theme.bgSoft} 75%, ${theme.badgeBg} 100%)`,
+            background: `radial-gradient(circle at 30% 22%, #FFFFFF 0%, ${theme.bgSoft} 68%, ${theme.badgeBg} 100%)`,
             border: `2.5px solid ${theme.border}`,
+            boxShadow: `0 8px 20px -6px ${c.glow}66`,
           }}
         >
-          <svg viewBox="0 0 100 100" className="w-[88%] h-[88%] overflow-visible">
-            <path
-              d="M28 88 C28 73, 72 73, 72 88 Z"
-              fill={theme.badgeBg}
-              stroke={theme.primary}
-              strokeWidth="2.2"
-            />
-            <path d="M43 75 L50 83 L57 75" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          <svg viewBox="0 0 100 100" className="w-[94%] h-[94%] overflow-visible">
+            <defs>
+              <clipPath id={`avatarClip-${uid}`}>
+                <circle cx="50" cy="50" r="45" />
+              </clipPath>
+              <radialGradient id={`bgGlow-${uid}`} cx="35%" cy="25%" r="75%">
+                <stop offset="0%" stopColor="#FFFFFF" />
+                <stop offset="60%" stopColor={c.ringTop} stopOpacity="0.55" />
+                <stop offset="100%" stopColor={c.ringBot} stopOpacity="0.35" />
+              </radialGradient>
+              <linearGradient id={`hairGrad-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor={c.hairLight} />
+                <stop offset="45%" stopColor={c.hairMain} />
+                <stop offset="100%" stopColor={c.hairDark} />
+              </linearGradient>
+              <linearGradient id={`eyeGrad-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor={c.eyeTop} />
+                <stop offset="100%" stopColor={c.eyeBot} />
+              </linearGradient>
+              <linearGradient id={`skinGrad-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#FFF6EE" />
+                <stop offset="100%" stopColor="#FFE1CE" />
+              </linearGradient>
+            </defs>
 
-            <circle cx="26" cy="54" r="6.5" fill="#FFE2D1" stroke="#3D3554" strokeWidth="2" />
-            <circle cx="74" cy="54" r="6.5" fill="#FFE2D1" stroke="#3D3554" strokeWidth="2" />
-            <rect
-              x="27"
-              y="30"
-              width="46"
-              height="44"
-              rx="22"
-              fill="#FFF1E6"
-              stroke="#3D3554"
-              strokeWidth="2.2"
-            />
+            {/* Clipped Circular Portrait Contents */}
+            <g clipPath={`url(#avatarClip-${uid})`}>
+              {/* Soft Luminous Inner Background */}
+              <circle cx="50" cy="50" r="45" fill={`url(#bgGlow-${uid})`} />
 
-            {hairStyles[p.group]}
+              {/* Decorative Soft Halo Arc */}
+              <circle cx="50" cy="50" r="39" fill="none" stroke="#FFFFFF" strokeWidth="1.4" strokeDasharray="4 4" opacity="0.75" />
 
-            <ellipse cx="39.5" cy="52" rx="4.5" ry="5.5" fill="#3D3554" />
-            <circle cx="38" cy="50" r="1.8" fill="#FFFFFF" />
-            <circle cx="41" cy="53.5" r="1" fill="#FFFFFF" />
+              {/* Back Hair Layer */}
+              {renderBackHair()}
 
-            <ellipse cx="60.5" cy="52" rx="4.5" ry="5.5" fill="#3D3554" />
-            <circle cx="59" cy="50" r="1.8" fill="#FFFFFF" />
-            <circle cx="62" cy="53.5" r="1" fill="#FFFFFF" />
+              {/* Neck */}
+              <rect x="44" y="67" width="12" height="11" rx="4" fill="#F5CEB8" />
 
-            <ellipse cx="33.5" cy="58.5" rx="4.5" ry="2.6" fill="#FF9EBB" opacity="0.65" />
-            <ellipse cx="66.5" cy="58.5" rx="4.5" ry="2.6" fill="#FF9EBB" opacity="0.65" />
+              {/* Outfit & Signature Accessories */}
+              {renderOutfitAndProps()}
 
-            {isHappyMouth ? (
-              <path d="M45 60 Q50 67 55 60 Z" fill="#FF8FAB" stroke="#3D3554" strokeWidth="1.8" strokeLinejoin="round" />
-            ) : isCalmMouth ? (
-              <path d="M46 61 Q50 63.5 54 61" fill="none" stroke="#3D3554" strokeWidth="2" strokeLinecap="round" />
-            ) : (
-              <path d="M45.5 60 Q50 65 54.5 60" fill="none" stroke="#3D3554" strokeWidth="2" strokeLinecap="round" />
-            )}
+              {/* Cute Chibi Ears */}
+              <circle cx="27.5" cy="54.5" r="5.5" fill="#FFE3D1" stroke="#3D3554" strokeWidth="1.8" />
+              <circle cx="72.5" cy="54.5" r="5.5" fill="#FFE3D1" stroke="#3D3554" strokeWidth="1.8" />
 
-            {accessories[type]}
+              {/* Soft Rounded Anime Head */}
+              <path
+                d="M28 48 C28 31, 72 31, 72 48 C72 62, 62 71.5, 50 71.5 C38 71.5, 28 62, 28 48 Z"
+                fill={`url(#skinGrad-${uid})`}
+                stroke="#3D3554"
+                strokeWidth="2"
+              />
+
+              {/* Rosy Cheeks & Cute Blush Lines */}
+              <ellipse cx="33.5" cy="58.5" rx="4.6" ry="2.6" fill="#FF8FAB" opacity="0.55" />
+              <ellipse cx="66.5" cy="58.5" rx="4.6" ry="2.6" fill="#FF8FAB" opacity="0.55" />
+              <path d="M32 58 L33.5 59.5 M34.5 58 L36 59.5" stroke="#FF6B93" strokeWidth="1.1" strokeLinecap="round" opacity="0.7" />
+              <path d="M64 58 L65.5 59.5 M66.5 58 L68 59.5" stroke="#FF6B93" strokeWidth="1.1" strokeLinecap="round" opacity="0.7" />
+
+              {/* Tiny Cute Nose */}
+              <circle cx="50" cy="56.8" r="1" fill="#D99B84" />
+
+              {/* Anime Eyes */}
+              {renderEyes()}
+
+              {/* Mouth */}
+              {renderMouth()}
+
+              {/* Front Hair & Bangs */}
+              {renderFrontHair()}
+            </g>
+
+            {/* Inner Glossy Rim */}
+            <circle cx="50" cy="50" r="45" fill="none" stroke="#FFFFFF" strokeWidth="2.2" opacity="0.85" />
+
+            {/* Floating Sparkles / Stars / Hearts around Frame */}
+            {renderFloatingAccents()}
           </svg>
         </div>
       );
@@ -879,7 +1480,7 @@
       { id: 'infj-2', mbti: ['INFJ', 'INFP'], title: 'นักเขียนและนักเล่าเรื่อง (Author & Screenwriter)', category: 'สื่อสารและสร้างสรรค์', icon: 'Feather',
         desc: 'ถ่ายทอดเรื่องราว นวนิยาย บทภาพยนตร์ หรือบทความที่สร้างแรงบันดาลใจให้ผู้อ่าน',
         reason: 'เปิดพื้นที่ให้ถ่ายทอดโลกภายในที่ลึกซึ้งและส่งต่อข้อคิดดี ๆ ผ่านตัวอักษร',
-        skills: ['การเขียนเชิงสร้างสรรค์', 'การสร้างตัวละครที่มีมิติ', 'การสังเกตอารมณ์ผู้คน'],
+        skills: ['การใช้ภาษาสละสลวย', 'การสร้างตัวละครที่มีมิติ', 'การสังเกตอารมณ์ผู้คน'],
         subjects: ['ภาษาไทยและวรรณคดี', 'ภาษาอังกฤษ', 'ศิลปะ'] },
       { id: 'infj-3', mbti: ['INFJ', 'ENFJ'], title: 'ครูแนะแนว / นักพัฒนาหลักสูตร (Educator)', category: 'การศึกษา', icon: 'GraduationCap',
         desc: 'ออกแบบการเรียนรู้และให้คำแนะนำเพื่อดึงศักยภาพเฉพาะตัวของนักเรียนแต่ละคนออกมา',
@@ -1676,7 +2277,7 @@
             </button>
 
             <div className="flex flex-col sm:flex-row items-center gap-5 pb-6 border-b border-slate-100">
-              <CharacterAvatar type={p.code} size={112} />
+              <CharacterAvatar type={p.code} size={118} />
               <div className="text-center sm:text-left">
                 <span
                   className="inline-block px-3 py-1 rounded-full text-xs font-bold mb-2"
@@ -1977,23 +2578,35 @@
               <div className="lg:col-span-5 flex flex-col items-center">
                 <div className="relative w-full max-w-sm">
                   <div className="grid grid-cols-2 gap-4 items-center justify-items-center animate-float">
-                    <div className="pastel-card p-3.5 flex flex-col items-center bg-white/95 -rotate-2">
-                      <CharacterAvatar type="INFP" size={96} />
+                    <div
+                      onClick={() => onSelectType('INFP')}
+                      className="pastel-card p-3.5 flex flex-col items-center bg-white/95 -rotate-2 cursor-pointer hover:scale-105 transition-transform"
+                    >
+                      <CharacterAvatar type="INFP" size={102} />
                       <span className="font-en font-extrabold text-sm text-[#267A4E] mt-2">INFP</span>
                       <span className="text-[11px] text-[#6A5D8F]">นักฝันผู้เปี่ยมเมตตา</span>
                     </div>
-                    <div className="pastel-card p-3.5 flex flex-col items-center bg-white/95 rotate-2 translate-y-4">
-                      <CharacterAvatar type="INTJ" size={96} />
+                    <div
+                      onClick={() => onSelectType('INTJ')}
+                      className="pastel-card p-3.5 flex flex-col items-center bg-white/95 rotate-2 translate-y-4 cursor-pointer hover:scale-105 transition-transform"
+                    >
+                      <CharacterAvatar type="INTJ" size={102} />
                       <span className="font-en font-extrabold text-sm text-[#6A4BB8] mt-2">INTJ</span>
                       <span className="text-[11px] text-[#6A5D8F]">นักวางแผนผู้รอบรู้</span>
                     </div>
-                    <div className="pastel-card p-3.5 flex flex-col items-center bg-white/95 rotate-1">
-                      <CharacterAvatar type="ISTJ" size={96} />
+                    <div
+                      onClick={() => onSelectType('ISTJ')}
+                      className="pastel-card p-3.5 flex flex-col items-center bg-white/95 rotate-1 cursor-pointer hover:scale-105 transition-transform"
+                    >
+                      <CharacterAvatar type="ISTJ" size={102} />
                       <span className="font-en font-extrabold text-sm text-[#23689B] mt-2">ISTJ</span>
                       <span className="text-[11px] text-[#6A5D8F]">นักจัดระบบผู้มีระเบียบ</span>
                     </div>
-                    <div className="pastel-card p-3.5 flex flex-col items-center bg-white/95 -rotate-2 translate-y-4">
-                      <CharacterAvatar type="ISFP" size={96} />
+                    <div
+                      onClick={() => onSelectType('ISFP')}
+                      className="pastel-card p-3.5 flex flex-col items-center bg-white/95 -rotate-2 translate-y-4 cursor-pointer hover:scale-105 transition-transform"
+                    >
+                      <CharacterAvatar type="ISFP" size={102} />
                       <span className="font-en font-extrabold text-sm text-[#B85C23] mt-2">ISFP</span>
                       <span className="text-[11px] text-[#6A5D8F]">นักสร้างสรรค์รักอิสระ</span>
                     </div>
@@ -2118,7 +2731,7 @@
                     className="pastel-card p-5 cursor-pointer border-2 transition-all hover:-translate-y-1.5 flex flex-col items-center text-center"
                     style={{ borderColor: th.border }}
                   >
-                    <CharacterAvatar type={code} size={104} className="mb-3" />
+                    <CharacterAvatar type={code} size={112} className="mb-3" />
                     <span
                       className="px-2.5 py-0.5 rounded-full text-[11px] font-bold mb-1"
                       style={{ backgroundColor: th.badgeBg, color: th.badgeText }}
@@ -2444,7 +3057,7 @@
         return (
           <div className="max-w-xl mx-auto px-4 pt-12 text-center page-enter">
             <div className="pastel-card p-8 space-y-4">
-              <CharacterAvatar type="INFP" size={100} className="mx-auto" />
+              <CharacterAvatar type="INFP" size={108} className="mx-auto" />
               <h2 className="text-2xl font-extrabold text-[#3D3554]">ยังไม่มีผลลัพธ์แบบทดสอบ</h2>
               <p className="text-sm text-[#64578A]">
                 มาทำแบบทดสอบ 40 ข้อเพื่อค้นพบบุคลิกภาพและอาชีพในฝันของคุณกันเถอะ!
@@ -2500,7 +3113,7 @@
                 </span>
 
                 <div className="animate-float">
-                  <CharacterAvatar type={p.code} size={168} className="shadow-lg" />
+                  <CharacterAvatar type={p.code} size={172} className="shadow-lg" />
                 </div>
 
                 <div className="mt-4">
@@ -2825,7 +3438,7 @@
               style={{ borderColor: activeTheme.border, backgroundColor: activeTheme.bgSoft }}
             >
               <div className="flex items-center gap-3.5">
-                <CharacterAvatar type={activePersonality.code} size={60} />
+                <CharacterAvatar type={activePersonality.code} size={66} />
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-en text-xl font-extrabold" style={{ color: activeTheme.primary }}>
@@ -3058,7 +3671,7 @@
                   <div className="w-full flex flex-col items-center">
                     <CharacterAvatar
                       type={p.code}
-                      size={112}
+                      size={118}
                       className="mb-3.5 group-hover:scale-105 transition-transform"
                     />
 
@@ -3151,7 +3764,7 @@
               className="p-4 rounded-3xl flex flex-col sm:flex-row items-center gap-4 border"
               style={{ backgroundColor: activeTheme.bgSoft, borderColor: activeTheme.border }}
             >
-              <CharacterAvatar type={activeP.code} size={92} />
+              <CharacterAvatar type={activeP.code} size={96} />
               <div className="text-center sm:text-left">
                 <span
                   className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold mb-1 bg-white"
@@ -3209,7 +3822,7 @@
                   }`}
                   style={{ borderColor: isChosen ? th.primary : undefined }}
                 >
-                  <CharacterAvatar type={code} size={46} className="mb-1" />
+                  <CharacterAvatar type={code} size={50} className="mb-1" />
                   <span className="font-en text-xs font-extrabold text-[#3D3554] leading-none">{code}</span>
                   <span className="text-[10px] text-[#7D6FA3] truncate w-full mt-0.5">{item.thTitle}</span>
                 </button>
@@ -3257,506 +3870,520 @@
 
       const handleAnalyze = () => {
         if (!typeA && !typeB) {
-          setAlertMsg('กรุณาเลือกบุคลิกภาพของทั้งสองคนและประเภทความสัมพันธ์ให้ครบก่อนกดวิเคราะห์นะ');
+          setAlertMsg('กรุณาเลือกบุคลิกภาพของทั้ง 2 คนก่อนเริ่มวิเคราะห์ความเข้ากันได้นะ');
           return;
         }
         if (!typeA) {
-          setAlertMsg('กรุณาเลือก “บุคลิกภาพของฉัน” (ฝั่งที่ 1) ก่อนกดวิเคราะห์ความสัมพันธ์');
+          setAlertMsg('กรุณาเลือกบุคลิกภาพของคนที่ 1 ก่อนนะ');
           return;
         }
         if (!typeB) {
-          setAlertMsg('กรุณาเลือก “บุคลิกภาพของอีกคน” (ฝั่งที่ 2) ก่อนกดวิเคราะห์ความสัมพันธ์');
+          setAlertMsg('กรุณาเลือกบุคลิกภาพของคนที่ 2 ก่อนนะ');
           return;
         }
         if (!mode) {
-          setAlertMsg('กรุณาเลือกประเภทความสัมพันธ์ (เพื่อน / คนรัก / ครอบครัว) ก่อนกดวิเคราะห์');
+          setAlertMsg('กรุณาเลือกรูปแบบความสัมพันธ์ก่อนเริ่มวิเคราะห์นะ');
           return;
         }
-
         setAlertMsg('');
-        const computed = computeCompatibilityAnalysis(typeA, typeB, mode);
-        setSavedCompatResult(computed);
+        const analysis = computeCompatibilityAnalysis(typeA, typeB, mode);
+        setSavedCompatResult(analysis);
         setViewStep('result');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       };
 
-      const handleShareReport = () => {
-        if (!savedCompatResult) return;
-        const mInfo = RELATIONSHIP_MODES[savedCompatResult.mode];
-        const text = `ผลวิเคราะห์ความเข้ากันได้ MBTI (${mInfo.titleTh}) ของ ${savedCompatResult.typeA} × ${savedCompatResult.typeB} บน Discover Your World ได้คะแนน ${savedCompatResult.score}% — ${savedCompatResult.headline}`;
+      const handleSwapTypes = () => {
+        const temp = typeA;
+        setTypeA(typeB);
+        setTypeB(temp);
+        setAlertMsg('');
+      };
+
+      const handleModeChangeInResult = (newMode) => {
+        setMode(newMode);
+        if (typeA && typeB) {
+          const updated = computeCompatibilityAnalysis(typeA, typeB, newMode);
+          setSavedCompatResult(updated);
+        }
+      };
+
+      const handleShareCompat = (report) => {
+        const modeInfo = RELATIONSHIP_MODES[report.mode];
+        const text = `ผลวิเคราะห์ความเข้ากันได้ MBTI (${modeInfo.titleTh}) จาก Discover Your World: ${report.typeA} × ${report.typeB} ได้คะแนนความเข้ากันได้ ${report.score}% (${report.scoreLabel})!`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).then(() => {
             setCopiedReport(true);
-            setTimeout(() => setCopiedReport(false), 2500);
+            setTimeout(() => setCopiedReport(false), 2600);
           });
         } else {
           setCopiedReport(true);
-          setTimeout(() => setCopiedReport(false), 2500);
+          setTimeout(() => setCopiedReport(false), 2600);
         }
       };
 
       if (viewStep === 'result' && savedCompatResult) {
-        const rep = savedCompatResult;
-        const p1 = PERSONALITIES[rep.typeA];
-        const p2 = PERSONALITIES[rep.typeB];
-        const th1 = GROUP_THEMES[p1.group];
-        const th2 = GROUP_THEMES[p2.group];
-        const modeObj = RELATIONSHIP_MODES[rep.mode];
+        const report = savedCompatResult;
+        const pA = PERSONALITIES[report.typeA];
+        const pB = PERSONALITIES[report.typeB];
+        const thA = GROUP_THEMES[pA.group];
+        const thB = GROUP_THEMES[pB.group];
+        const modeCfg = RELATIONSHIP_MODES[report.mode];
 
         return (
-          <div className="max-w-5xl mx-auto px-4 pt-6 sm:pt-8 space-y-7 page-enter">
-            <section
-              className="pastel-card p-6 sm:p-10 border-2 bg-gradient-to-br from-[#F4EEFF] via-[#FFFDF8] to-[#FCEBF5]"
-              style={{ borderColor: modeObj.border }}
+          <div className="max-w-5xl mx-auto px-4 pt-6 sm:pt-8 space-y-8 page-enter">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                onClick={() => setViewStep('select')}
+                className="pastel-btn px-4 py-2.5 rounded-full bg-white text-[#5B3EA8] font-bold text-sm border border-[#E2D6FA] flex items-center gap-1.5"
+              >
+                <Icon name="ArrowLeft" size={16} />
+                <span>เปลี่ยนคู่บุคลิกภาพ</span>
+              </button>
+
+              <div className="flex flex-wrap items-center gap-2 bg-white/90 p-1.5 rounded-full border border-[#EFE9FA]">
+                {Object.values(RELATIONSHIP_MODES).map((m) => {
+                  const active = report.mode === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      onClick={() => handleModeChangeInResult(m.id)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all ${
+                        active ? 'text-white shadow-xs' : 'text-[#6A5D8F] hover:bg-[#F8F5FF]'
+                      }`}
+                      style={{ backgroundColor: active ? m.primary : undefined }}
+                    >
+                      <Icon name={m.icon} size={14} />
+                      <span>{m.titleTh}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div
+              className="pastel-card p-6 sm:p-10 border-2 relative overflow-hidden"
+              style={{ borderColor: modeCfg.border, backgroundColor: modeCfg.bgSoft }}
             >
-              <div className="text-center space-y-2 mb-7">
+              <div className="text-center mb-6">
                 <span
-                  className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full text-xs sm:text-sm font-bold shadow-xs"
-                  style={{ backgroundColor: modeObj.badgeBg, color: modeObj.badgeText }}
+                  className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-white text-xs sm:text-sm font-bold shadow-xs"
+                  style={{ color: modeCfg.primaryDark }}
                 >
-                  <Icon name={modeObj.icon} size={15} />
-                  <span>{modeObj.titleEn} • {modeObj.titleTh}</span>
+                  <Icon name={modeCfg.icon} size={15} />
+                  <span>โหมด{modeCfg.titleTh} • {modeCfg.titleEn}</span>
                 </span>
-                <h1 className="text-2xl sm:text-4xl font-extrabold text-[#3D3554]">
-                  {rep.headline}
-                </h1>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-11 gap-4 items-center">
-                <div className="md:col-span-5 bg-white/90 rounded-3xl p-5 flex flex-col items-center text-center border" style={{ borderColor: th1.border }}>
-                  <span className="text-[11px] font-bold text-[#7D6FA3] mb-1.5">คนที่ 1 (บุคลิกภาพของฉัน)</span>
-                  <CharacterAvatar type={p1.code} size={104} className="mb-2.5" />
-                  <span className="font-en text-2xl font-extrabold" style={{ color: th1.primary }}>{p1.code}</span>
-                  <span className="font-en text-xs font-bold text-[#5A4E7C]">{p1.enTitle}</span>
-                  <span className="text-sm font-bold text-[#3D3554] mt-0.5">{p1.thTitle}</span>
+              <div className="grid grid-cols-1 md:grid-cols-11 gap-6 items-center">
+                <div className="md:col-span-4 bg-white/95 rounded-3xl p-5 flex flex-col items-center text-center shadow-xs border" style={{ borderColor: thA.border }}>
+                  <span className="text-[11px] font-bold text-[#8C7FA8] mb-2">คนที่ 1</span>
+                  <CharacterAvatar type={pA.code} size={108} />
+                  <h3 className="font-en text-3xl font-extrabold mt-2" style={{ color: thA.primary }}>{pA.code}</h3>
+                  <p className="font-en text-xs font-bold text-[#6A5D8F]">{pA.enTitle}</p>
+                  <p className="text-sm font-bold text-[#3D3554] mt-0.5">{pA.thTitle}</p>
                 </div>
 
-                <div className="md:col-span-1 flex flex-col items-center justify-center py-2">
+                <div className="md:col-span-3 flex flex-col items-center text-center space-y-2">
                   <div
-                    className="w-12 h-12 rounded-full flex items-center justify-center shadow-sm animate-twinkle"
-                    style={{ backgroundColor: modeObj.badgeBg, color: modeObj.primary }}
+                    className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white border-4 flex flex-col items-center justify-center shadow-md"
+                    style={{ borderColor: modeCfg.primary }}
                   >
-                    <Icon name={modeObj.icon} size={22} />
-                  </div>
-                  <span className="font-en text-xs font-extrabold text-[#7D6FA3] mt-1">×</span>
-                </div>
-
-                <div className="md:col-span-5 bg-white/90 rounded-3xl p-5 flex flex-col items-center text-center border" style={{ borderColor: th2.border }}>
-                  <span className="text-[11px] font-bold text-[#7D6FA3] mb-1.5">คนที่ 2 (อีกคน)</span>
-                  <CharacterAvatar type={p2.code} size={104} className="mb-2.5" />
-                  <span className="font-en text-2xl font-extrabold" style={{ color: th2.primary }}>{p2.code}</span>
-                  <span className="font-en text-xs font-bold text-[#5A4E7C]">{p2.enTitle}</span>
-                  <span className="text-sm font-bold text-[#3D3554] mt-0.5">{p2.thTitle}</span>
-                </div>
-              </div>
-            </section>
-
-            <section className="pastel-card p-6 sm:p-8 space-y-5">
-              <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-                <div className="flex items-center gap-5">
-                  <div
-                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-full flex flex-col items-center justify-center border-4 shadow-inner shrink-0 bg-white"
-                    style={{ borderColor: modeObj.primary }}
-                  >
-                    <span className="font-en text-3xl sm:text-4xl font-extrabold" style={{ color: modeObj.primary }}>
-                      {rep.score}%
-                    </span>
                     <span className="text-[11px] font-bold text-[#7D6FA3]">เข้ากันได้</span>
+                    <span className="font-en text-3xl sm:text-4xl font-extrabold" style={{ color: modeCfg.primary }}>
+                      {report.score}%
+                    </span>
                   </div>
+                  <span
+                    className="px-3 py-1 rounded-full text-xs font-bold bg-white shadow-xs"
+                    style={{ color: modeCfg.primaryDark }}
+                  >
+                    {report.scoreLabel}
+                  </span>
+                </div>
 
-                  <div className="space-y-1.5 text-center md:text-left">
-                    <h2 className="text-xl sm:text-2xl font-extrabold text-[#3D3554]">
-                      คะแนนความเข้ากันได้: {rep.scoreLabel}
-                    </h2>
-                    <p className="text-sm sm:text-base text-[#554B73] leading-relaxed">
-                      {rep.scoreSummary}
-                    </p>
-                  </div>
+                <div className="md:col-span-4 bg-white/95 rounded-3xl p-5 flex flex-col items-center text-center shadow-xs border" style={{ borderColor: thB.border }}>
+                  <span className="text-[11px] font-bold text-[#8C7FA8] mb-2">คนที่ 2</span>
+                  <CharacterAvatar type={pB.code} size={108} />
+                  <h3 className="font-en text-3xl font-extrabold mt-2" style={{ color: thB.primary }}>{pB.code}</h3>
+                  <p className="font-en text-xs font-bold text-[#6A5D8F]">{pB.enTitle}</p>
+                  <p className="text-sm font-bold text-[#3D3554] mt-0.5">{pB.thTitle}</p>
                 </div>
               </div>
 
-              <div className="w-full h-4 bg-[#F2ECFA] rounded-full overflow-hidden p-0.5">
-                <div
-                  className="h-full rounded-full transition-all duration-700"
-                  style={{
-                    width: `${rep.score}%`,
-                    background: `linear-gradient(90deg, #C9B6F2 0%, ${modeObj.primary} 100%)`
-                  }}
-                />
-              </div>
+              <div className="mt-7 bg-white/95 rounded-3xl p-5 sm:p-6 text-center max-w-3xl mx-auto shadow-xs">
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#3D3554] mb-2">{report.headline}</h2>
+                <p className="text-sm sm:text-base text-[#554B73] leading-relaxed">{report.scoreSummary}</p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-                {rep.dims.map((d) => (
-                  <div key={d.key} className="p-3.5 rounded-2xl bg-[#FFFDF8] border border-[#EFE9FA]">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="font-en text-xs font-extrabold text-[#5B3EA8]">
-                        {d.letterA} กับ {d.letterB}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-5 pt-4 border-t border-slate-100">
+                  {report.dims.map((d) => (
+                    <div key={d.key} className="p-2.5 rounded-2xl bg-[#FFFDF8] border border-slate-100">
+                      <span className="text-[11px] text-[#7D6FA3] block">{d.key}</span>
+                      <span className="font-en text-sm font-extrabold text-[#3D3554]">
+                        {d.letterA} × {d.letterB}
                       </span>
                       <span
-                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                          d.same ? 'bg-[#EBF9F0] text-[#267A4E]' : 'bg-[#FFF3E8] text-[#B85C23]'
+                        className={`block text-[11px] font-bold mt-0.5 ${
+                          d.same ? 'text-emerald-600' : 'text-amber-600'
                         }`}
                       >
-                        {d.same ? 'คล้ายกัน' : 'ต่างขั้วเติมเต็ม'}
+                        {d.same ? 'สไตล์เดียวกัน' : 'เติมเต็มต่างขั้ว'}
                       </span>
-                    </div>
-                    <p className="text-xs text-[#64578A]">{d.nameTh}</p>
-                  </div>
-                ))}
-              </div>
-
-              <p className="text-[11px] sm:text-xs text-[#7D6FA3] bg-[#F8F5FF] p-3 rounded-2xl">
-                <strong>หลักเกณฑ์การคำนวณคะแนน:</strong> คำนวณจากความสอดคล้องของบุคลิกภาพ 4 มิติ (E/I, S/N, T/F, J/P) กลุ่มบุคลิกภาพ และบริบทความสัมพันธ์ ({modeObj.titleTh}) โดยคะแนนเป็นเพียงเครื่องมือประกอบการสำรวจความสัมพันธ์และทำความเข้าใจกัน ไม่ใช่ข้อสรุปทางวิทยาศาสตร์หรือข้อจำกัดของความสัมพันธ์ใด ๆ
-              </p>
-            </section>
-
-            <section className="space-y-5">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="pastel-card p-6">
-                  <h3 className="text-lg font-extrabold text-[#3D3554] flex items-center gap-2 mb-3">
-                    <span className="w-7 h-7 rounded-full bg-[#EBF9F0] text-[#267A4E] text-xs font-extrabold flex items-center justify-center">1</span>
-                    <span>จุดที่เข้ากันได้ดี</span>
-                  </h3>
-                  <ul className="space-y-2.5 text-sm text-[#4F456E]">
-                    {rep.goodMatchPoints.map((pt, i) => (
-                      <li key={i} className="flex items-start gap-2 bg-[#FFFDF8] p-3 rounded-2xl border border-slate-100">
-                        <Icon name="CheckCircle2" size={16} className="text-emerald-500 mt-0.5" />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="pastel-card p-6">
-                  <h3 className="text-lg font-extrabold text-[#3D3554] flex items-center gap-2 mb-3">
-                    <span className="w-7 h-7 rounded-full bg-[#F3EDFF] text-[#6A4BB8] text-xs font-extrabold flex items-center justify-center">2</span>
-                    <span>จุดเด่นของทั้งสองคน</span>
-                  </h3>
-                  <ul className="space-y-2.5 text-sm text-[#4F456E]">
-                    {rep.bothStrengths.map((pt, i) => (
-                      <li key={i} className="flex items-start gap-2 bg-[#FFFDF8] p-3 rounded-2xl border border-slate-100">
-                        <Icon name="Star" size={16} className="text-amber-400 mt-0.5" />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="pastel-card p-6">
-                  <h3 className="text-lg font-extrabold text-[#3D3554] flex items-center gap-2 mb-3">
-                    <span className="w-7 h-7 rounded-full bg-[#EAF5FF] text-[#23689B] text-xs font-extrabold flex items-center justify-center">3</span>
-                    <span>ความแตกต่างของนิสัย</span>
-                  </h3>
-                  <ul className="space-y-2.5 text-sm text-[#4F456E]">
-                    {rep.differences.map((pt, i) => (
-                      <li key={i} className="flex items-start gap-2 bg-[#FFFDF8] p-3 rounded-2xl border border-slate-100">
-                        <Icon name="SlidersHorizontal" size={16} className="text-[#3B8AC4] mt-0.5" />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="pastel-card p-6">
-                  <h3 className="text-lg font-extrabold text-[#3D3554] flex items-center gap-2 mb-3">
-                    <span className="w-7 h-7 rounded-full bg-[#FFF0F6] text-[#B8477A] text-xs font-extrabold flex items-center justify-center">4</span>
-                    <span>สิ่งที่อาจทำให้เข้าใจผิดกัน</span>
-                  </h3>
-                  <ul className="space-y-2.5 text-sm text-[#4F456E]">
-                    {rep.misunderstandings.map((pt, i) => (
-                      <li key={i} className="flex items-start gap-2 bg-[#FFFDF8] p-3 rounded-2xl border border-slate-100">
-                        <Icon name="MessageCircleWarning" size={16} className="text-pink-400 mt-0.5" />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="pastel-card p-6">
-                  <h3 className="text-lg font-extrabold text-[#3D3554] flex items-center gap-2 mb-3">
-                    <span className="w-7 h-7 rounded-full bg-[#EBF9F0] text-[#267A4E] text-xs font-extrabold flex items-center justify-center">5</span>
-                    <span>วิธีสื่อสารให้เข้าใจกัน</span>
-                  </h3>
-                  <ul className="space-y-2.5 text-sm text-[#4F456E]">
-                    {rep.communicationTips.map((pt, i) => (
-                      <li key={i} className="flex items-start gap-2 bg-[#EBF9F0]/60 p-3 rounded-2xl">
-                        <Icon name="MessageSquareHeart" size={16} className="text-[#267A4E] mt-0.5" />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="pastel-card p-6">
-                  <h3 className="text-lg font-extrabold text-[#3D3554] flex items-center gap-2 mb-3">
-                    <span className="w-7 h-7 rounded-full bg-[#EAF5FF] text-[#23689B] text-xs font-extrabold flex items-center justify-center">6</span>
-                    <span>วิธีปรับตัวเข้าหากัน</span>
-                  </h3>
-                  <ul className="space-y-2.5 text-sm text-[#4F456E]">
-                    {rep.adaptationTips.map((pt, i) => (
-                      <li key={i} className="flex items-start gap-2 bg-[#EAF5FF]/60 p-3 rounded-2xl">
-                        <Icon name="Compass" size={16} className="text-[#23689B] mt-0.5" />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="pastel-card p-6 border-2" style={{ borderColor: th1.border }}>
-                  <h3 className="text-base sm:text-lg font-extrabold text-[#3D3554] flex items-center gap-2 mb-2">
-                    <span className="w-7 h-7 rounded-full bg-[#F3EDFF] text-[#6A4BB8] text-xs font-extrabold flex items-center justify-center">7</span>
-                    <span>คำแนะนำสำหรับคนที่ 1 ({rep.typeA})</span>
-                  </h3>
-                  <p className="text-sm text-[#4F456E] leading-relaxed">{rep.adviceForA}</p>
-                </div>
-
-                <div className="pastel-card p-6 border-2" style={{ borderColor: th2.border }}>
-                  <h3 className="text-base sm:text-lg font-extrabold text-[#3D3554] flex items-center gap-2 mb-2">
-                    <span className="w-7 h-7 rounded-full bg-[#F3EDFF] text-[#6A4BB8] text-xs font-extrabold flex items-center justify-center">8</span>
-                    <span>คำแนะนำสำหรับคนที่ 2 ({rep.typeB})</span>
-                  </h3>
-                  <p className="text-sm text-[#4F456E] leading-relaxed">{rep.adviceForB}</p>
-                </div>
-              </div>
-
-              <div className="pastel-card p-6 sm:p-7">
-                <h3 className="text-lg font-extrabold text-[#3D3554] flex items-center gap-2 mb-3">
-                  <span className="w-7 h-7 rounded-full bg-[#FFF3E8] text-[#B85C23] text-xs font-extrabold flex items-center justify-center">9</span>
-                  <span>กิจกรรมที่เหมาะกับทั้งสองคน</span>
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                  {rep.activities.map((act, i) => (
-                    <div key={i} className="p-4 rounded-2xl bg-[#FFF9F2] border border-[#FFE5D2] text-sm text-[#4F456E] flex items-start gap-2">
-                      <Icon name="Sparkles" size={16} className="text-[#E08244] mt-0.5" />
-                      <span>{act}</span>
                     </div>
                   ))}
                 </div>
               </div>
-            </section>
+            </div>
 
-            <section className="pastel-card p-6 sm:p-8 bg-gradient-to-r from-[#F4EEFF] via-[#FFFDF8] to-[#EBF9F0] text-center space-y-6">
-              <div className="max-w-2xl mx-auto space-y-2">
-                <span className="inline-block px-3.5 py-1 rounded-full bg-white text-[#6A4BB8] text-xs font-bold shadow-xs">
-                  บทสรุปความสัมพันธ์
-                </span>
-                <p className="text-base sm:text-xl font-bold text-[#3D3554] leading-relaxed">
-                  “{rep.closingMessage}”
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="pastel-card p-6 sm:p-7">
+                <h3 className="text-lg sm:text-xl font-extrabold text-[#3D3554] flex items-center gap-2.5 mb-4">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                    <Icon name="Sparkles" size={20} />
+                  </div>
+                  <span>จุดที่เข้ากันได้ดี</span>
+                </h3>
+                <ul className="space-y-3 text-sm sm:text-base text-[#4F456E]">
+                  {report.goodMatchPoints.map((pt, i) => (
+                    <li key={i} className="flex items-start gap-2.5 bg-[#FFFDF8] p-3 rounded-2xl border border-slate-100">
+                      <Icon name="CheckCircle2" size={18} className="text-emerald-500 mt-0.5" />
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="pastel-card p-6 sm:p-7">
+                <h3 className="text-lg sm:text-xl font-extrabold text-[#3D3554] flex items-center gap-2.5 mb-4">
+                  <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-500 flex items-center justify-center">
+                    <Icon name="Star" size={20} />
+                  </div>
+                  <span>จุดเด่นของทั้งสองฝ่ายเมื่ออยู่ร่วมกัน</span>
+                </h3>
+                <ul className="space-y-3 text-sm sm:text-base text-[#4F456E]">
+                  {report.bothStrengths.map((st, i) => (
+                    <li key={i} className="flex items-start gap-2.5 bg-[#FFFDF8] p-3 rounded-2xl border border-slate-100">
+                      <Icon name="Award" size={18} className="text-amber-500 mt-0.5" />
+                      <span>{st}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="pastel-card p-6 sm:p-7">
+                <h3 className="text-lg sm:text-xl font-extrabold text-[#3D3554] flex items-center gap-2.5 mb-4">
+                  <div className="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center">
+                    <Icon name="GitCompare" size={20} />
+                  </div>
+                  <span>จุดที่แตกต่างกัน (4 มิติ)</span>
+                </h3>
+                <ul className="space-y-2.5 text-sm text-[#4F456E]">
+                  {report.differences.map((diff, i) => (
+                    <li key={i} className="bg-[#F8FBFF] p-3 rounded-2xl border border-sky-100 leading-relaxed">
+                      • {diff}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="pastel-card p-6 sm:p-7">
+                <h3 className="text-lg sm:text-xl font-extrabold text-[#3D3554] flex items-center gap-2.5 mb-4">
+                  <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-500 flex items-center justify-center">
+                    <Icon name="MessageCircleWarning" size={20} />
+                  </div>
+                  <span>สิ่งที่อาจทำให้ไม่เข้าใจกัน</span>
+                </h3>
+                <ul className="space-y-3 text-sm sm:text-base text-[#4F456E]">
+                  {report.misunderstandings.map((mis, i) => (
+                    <li key={i} className="flex items-start gap-2.5 bg-[#FFF8FA] p-3 rounded-2xl border border-rose-100">
+                      <Icon name="AlertCircle" size={18} className="text-rose-400 mt-0.5" />
+                      <span>{mis}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="pastel-card p-6 sm:p-7 space-y-3">
+                <h3 className="text-lg sm:text-xl font-extrabold text-[#3D3554] flex items-center gap-2">
+                  <Icon name="MessageCircleHeart" size={22} className="text-[#8B6CD9]" />
+                  <span>วิธีสื่อสารให้เข้าใจกันมากขึ้น</span>
+                </h3>
+                <ul className="space-y-2.5 text-sm sm:text-base text-[#4F456E]">
+                  {report.communicationTips.map((tip, i) => (
+                    <li key={i} className="bg-[#F9F7FF] p-3.5 rounded-2xl">
+                      💬 {tip}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="pastel-card p-6 sm:p-7 space-y-3">
+                <h3 className="text-lg sm:text-xl font-extrabold text-[#3D3554] flex items-center gap-2">
+                  <Icon name="Sprout" size={22} className="text-emerald-500" />
+                  <span>แนวทางการปรับตัวร่วมกัน</span>
+                </h3>
+                <ul className="space-y-2.5 text-sm sm:text-base text-[#4F456E]">
+                  {report.adaptationTips.map((ad, i) => (
+                    <li key={i} className="bg-[#F2FBF6] p-3.5 rounded-2xl">
+                      🌱 {ad}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="pastel-card p-6 border-2" style={{ borderColor: thA.border, backgroundColor: thA.bgSoft }}>
+                <div className="flex items-center gap-3 mb-3">
+                  <CharacterAvatar type={pA.code} size={56} />
+                  <div>
+                    <span className="text-xs font-bold" style={{ color: thA.primary }}>คำแนะนำสำหรับคนที่ 1</span>
+                    <h4 className="font-extrabold text-base text-[#3D3554]">{pA.code} – {pA.thTitle}</h4>
+                  </div>
+                </div>
+                <p className="text-sm text-[#4C426B] bg-white/90 p-4 rounded-2xl leading-relaxed">
+                  {report.adviceForA}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <div className="pastel-card p-6 border-2" style={{ borderColor: thB.border, backgroundColor: thB.bgSoft }}>
+                <div className="flex items-center gap-3 mb-3">
+                  <CharacterAvatar type={pB.code} size={56} />
+                  <div>
+                    <span className="text-xs font-bold" style={{ color: thB.primary }}>คำแนะนำสำหรับคนที่ 2</span>
+                    <h4 className="font-extrabold text-base text-[#3D3554]">{pB.code} – {pB.thTitle}</h4>
+                  </div>
+                </div>
+                <p className="text-sm text-[#4C426B] bg-white/90 p-4 rounded-2xl leading-relaxed">
+                  {report.adviceForB}
+                </p>
+              </div>
+            </div>
+
+            <div className="pastel-card p-6 sm:p-7">
+              <h3 className="text-lg sm:text-xl font-extrabold text-[#3D3554] flex items-center gap-2 mb-4">
+                <Icon name="PartyPopper" size={22} className="text-amber-500" />
+                <span>กิจกรรมที่เหมาะสมร่วมกัน ({modeCfg.titleTh})</span>
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {report.activities.map((act, i) => (
+                  <div key={i} className="p-4 rounded-2xl bg-[#FFFDF8] border border-[#EFE9FA] text-sm text-[#4F456E] flex items-start gap-2.5">
+                    <span className="w-6 h-6 rounded-full bg-[#E9DFFD] text-[#5B3EA8] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                      {i + 1}
+                    </span>
+                    <span>{act}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="pastel-card p-6 sm:p-8 text-center bg-gradient-to-r from-[#F4EEFF] via-[#FFFDF8] to-[#FCEBF5] space-y-4">
+              <div className="w-12 h-12 rounded-2xl bg-white mx-auto flex items-center justify-center text-[#8B6CD9] shadow-xs">
+                <Icon name="HeartHandshake" size={24} />
+              </div>
+              <p className="text-base sm:text-lg font-bold text-[#3D3554] max-w-2xl mx-auto leading-relaxed">
+                “{report.closingMessage}”
+              </p>
+
+              <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                 <button
-                  onClick={() => {
-                    setTypeB('');
-                    setViewStep('select');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="pastel-btn px-5 py-3 rounded-full bg-gradient-to-r from-[#9D7EE8] to-[#7453C9] text-white font-bold text-sm flex items-center gap-2 shadow-md"
+                  onClick={() => handleShareCompat(report)}
+                  className="pastel-btn px-6 py-3 rounded-full bg-[#8B6CD9] hover:bg-[#7656C7] text-white font-bold text-sm flex items-center gap-2 shadow-sm"
                 >
-                  <Icon name="Users" size={17} />
-                  <span>วิเคราะห์คู่อื่น</span>
+                  <Icon name={copiedReport ? 'Check' : 'Share2'} size={17} />
+                  <span>{copiedReport ? 'คัดลอกผลความเข้ากันได้แล้ว!' : 'แชร์ผลความเข้ากันได้'}</span>
                 </button>
 
                 <button
-                  onClick={() => {
-                    setViewStep('select');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="pastel-btn px-5 py-3 rounded-full bg-[#F3EDFF] hover:bg-[#E9DFFD] text-[#5B3EA8] font-bold text-sm flex items-center gap-2"
+                  onClick={() => setViewStep('select')}
+                  className="pastel-btn px-6 py-3 rounded-full bg-white hover:bg-[#F8F5FF] text-[#5B3EA8] border border-[#E2D6FA] font-bold text-sm flex items-center gap-2"
                 >
-                  <Icon name="RefreshCw" size={16} />
-                  <span>เปลี่ยนประเภทความสัมพันธ์</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    setViewStep('select');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="pastel-btn px-5 py-3 rounded-full bg-white hover:bg-slate-50 text-[#5A4E7C] border border-slate-200 font-bold text-sm flex items-center gap-2"
-                >
-                  <Icon name="UserPen" size={16} />
-                  <span>กลับไปแก้ไข MBTI</span>
-                </button>
-
-                <button
-                  onClick={handleShareReport}
-                  className="pastel-btn px-5 py-3 rounded-full bg-[#F9DDEB] hover:bg-[#F3CCE0] text-[#9E4770] font-bold text-sm flex items-center gap-2"
-                >
-                  <Icon name={copiedReport ? 'Check' : 'Share2'} size={16} />
-                  <span>{copiedReport ? 'คัดลอกผลวิเคราะห์แล้ว!' : 'แชร์ผลวิเคราะห์'}</span>
+                  <Icon name="RotateCcw" size={17} />
+                  <span>ลองจับคู่บุคลิกภาพอื่น</span>
                 </button>
               </div>
-            </section>
+            </div>
           </div>
         );
       }
 
-      const canAnalyze = Boolean(typeA && typeB && mode);
-
       return (
         <div className="max-w-6xl mx-auto px-4 pt-6 sm:pt-8 space-y-8 page-enter">
-          <section className="pastel-card p-6 sm:p-10 bg-gradient-to-br from-[#F4EEFF] via-[#FFFDF8] to-[#FCEBF5] relative overflow-hidden">
-            <div className="flex flex-col lg:flex-row items-center justify-between gap-8">
-              <div className="space-y-3 text-center lg:text-left max-w-2xl">
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white text-[#9E4770] text-xs font-bold shadow-xs">
-                  <Icon name="HeartHandshake" size={15} className="text-pink-400" />
-                  <span>MBTI Compatibility • วิเคราะห์ความเข้ากันได้</span>
-                </span>
-                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#3D3554] leading-tight">
-                  คุณกับเขาเข้ากันได้แค่ไหน?
-                </h1>
-                <p className="text-sm sm:text-lg text-[#64578A] leading-relaxed">
-                  มาค้นพบความแตกต่าง เข้าใจความสัมพันธ์ และเรียนรู้วิธีเข้าหากันผ่านบุคลิกภาพ MBTI
-                </p>
-                {savedResult?.type && (
-                  <p className="text-xs text-[#6A4BB8] font-semibold">
-                    ✨ ดึงผลบุคลิกภาพล่าสุดของคุณ ({savedResult.type}) มาไว้ในฝั่ง “บุคลิกภาพของฉัน” แล้ว สามารถเปลี่ยนได้ตลอดเวลา
-                  </p>
-                )}
+          <div className="pastel-card p-6 sm:p-10 bg-gradient-to-r from-[#FCEBF5]/80 via-[#FFFDF8] to-[#EAF5FF]/80 text-center space-y-3">
+            <span className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-white text-[#B8477A] text-xs sm:text-sm font-bold shadow-xs">
+              <Icon name="HeartHandshake" size={16} />
+              <span>MBTI Compatibility • วิเคราะห์ความเข้ากันได้ของบุคลิกภาพ</span>
+            </span>
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-[#3D3554]">
+              ความเข้ากันได้ของบุคลิกภาพ MBTI
+            </h1>
+            <p className="text-sm sm:text-base text-[#64578A] max-w-2xl mx-auto leading-relaxed">
+              ลองสำรวจความเข้าใจระหว่างคุณกับเพื่อน คนรัก หรือครอบครัว ผ่านมุมมองของบุคลิกภาพ เพื่อเรียนรู้วิธีสื่อสารและอยู่ร่วมกันอย่างมีความสุข
+            </p>
+          </div>
+
+          <div className="pastel-card p-5 sm:p-7 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <span className="text-xs font-bold text-[#8B6CD9]">ขั้นตอนที่ 1</span>
+                <h2 className="text-lg sm:text-xl font-extrabold text-[#3D3554]">
+                  เลือกรูปแบบความสัมพันธ์ที่ต้องการวิเคราะห์
+                </h2>
               </div>
-
-              <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-                <div className="flex flex-col items-center">
-                  <CharacterAvatar type={typeA || 'INFP'} size={92} className="animate-float shadow-md" />
-                  <span className="font-en text-xs font-extrabold text-[#5B3EA8] mt-1.5 bg-white px-2.5 py-0.5 rounded-full shadow-2xs">
-                    {typeA || '?'}
-                  </span>
-                </div>
-
-                <div className="w-10 h-10 rounded-full bg-white text-pink-400 flex items-center justify-center shadow-sm animate-twinkle">
-                  <Icon name="Heart" size={20} />
-                </div>
-
-                <div className="flex flex-col items-center">
-                  <CharacterAvatar type={typeB || 'ENFP'} size={92} className="animate-float shadow-md" />
-                  <span className="font-en text-xs font-extrabold text-[#9E4770] mt-1.5 bg-white px-2.5 py-0.5 rounded-full shadow-2xs">
-                    {typeB || '?'}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <TypePickerBox
-              filterPrefix="ฝั่งที่ 1"
-              label="บุคลิกภาพของฉัน"
-              sublabel="เลือก MBTI ของตัวเอง (หรือดึงจากผลแบบทดสอบของคุณ)"
-              selectedCode={typeA}
-              onSelect={(code) => {
-                setAlertMsg('');
-                setTypeA(code);
-              }}
-              accentColor="#6A4BB8"
-            />
-
-            <TypePickerBox
-              filterPrefix="ฝั่งที่ 2"
-              label="บุคลิกภาพของอีกคน"
-              sublabel="เลือก MBTI ของเพื่อน คนรัก หรือสมาชิกในครอบครัว"
-              selectedCode={typeB}
-              onSelect={(code) => {
-                setAlertMsg('');
-                setTypeB(code);
-              }}
-              accentColor="#3B8AC4"
-            />
-          </section>
-
-          <section className="space-y-4">
-            <div className="text-center sm:text-left">
-              <h2 className="text-xl sm:text-2xl font-extrabold text-[#3D3554]">
-                เลือกประเภทความสัมพันธ์
-              </h2>
-              <p className="text-xs sm:text-sm text-[#64578A]">
-                เลือกบริบทความสัมพันธ์เพื่อให้ระบบวิเคราะห์ได้ตรงกับสถานการณ์ของคุณ
-              </p>
+              <span className="text-xs text-[#7D6FA3]">เลือก 1 รูปแบบเพื่อปรับคำแนะนำให้ตรงกับความสัมพันธ์</span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {Object.values(RELATIONSHIP_MODES).map((m) => {
                 const isSelected = mode === m.id;
                 return (
                   <button
                     key={m.id}
                     type="button"
-                    onClick={() => {
-                      setAlertMsg('');
-                      setMode(m.id);
-                    }}
-                    className={`pastel-card p-6 text-left border-2 transition-all flex flex-col justify-between ${
-                      isSelected ? 'scale-[1.01] shadow-md' : 'opacity-90 hover:opacity-100'
+                    onClick={() => setMode(m.id)}
+                    className={`p-5 rounded-3xl border-2 text-left transition-all flex flex-col justify-between ${
+                      isSelected
+                        ? 'shadow-md scale-[1.01]'
+                        : 'bg-[#FFFDF8] hover:bg-white border-[#EFE9FA]'
                     }`}
                     style={{
-                      backgroundColor: m.bgSoft,
-                      borderColor: isSelected ? m.primary : m.border
+                      backgroundColor: isSelected ? m.bgSoft : undefined,
+                      borderColor: isSelected ? m.primary : undefined,
                     }}
                   >
                     <div>
                       <div className="flex items-center justify-between mb-3">
-                        <span
-                          className="w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-2xs"
+                        <div
+                          className="w-11 h-11 rounded-2xl flex items-center justify-center bg-white shadow-xs"
                           style={{ color: m.primary }}
                         >
                           <Icon name={m.icon} size={22} />
-                        </span>
+                        </div>
                         <span
-                          className="px-3 py-1 rounded-full text-xs font-bold bg-white"
-                          style={{ color: m.badgeText }}
+                          className="px-3 py-1 rounded-full text-xs font-bold"
+                          style={{ backgroundColor: m.badgeBg, color: m.badgeText }}
                         >
-                          {isSelected ? '✓ เลือกแล้ว' : m.titleEn}
+                          {m.badge}
                         </span>
                       </div>
-
                       <h3 className="text-xl font-extrabold text-[#3D3554] mb-1">
-                        {m.titleTh} <span className="font-en text-sm font-bold opacity-75">({m.titleEn})</span>
+                        {m.titleTh} <span className="font-en text-xs font-bold text-[#7D6FA3]">({m.titleEn})</span>
                       </h3>
-                      <p className="text-xs sm:text-sm text-[#554B73] leading-relaxed">
-                        {m.desc}
-                      </p>
+                      <p className="text-xs sm:text-sm text-[#554B73] leading-relaxed">{m.desc}</p>
+                    </div>
+
+                    <div className="mt-4 pt-2 border-t border-white/80 flex items-center justify-between">
+                      <span className="text-xs font-bold" style={{ color: isSelected ? m.primaryDark : '#8C7FA8' }}>
+                        {isSelected ? '✓ เลือกรูปแบบนี้แล้ว' : 'คลิกเพื่อเลือก'}
+                      </span>
                     </div>
                   </button>
                 );
               })}
             </div>
-          </section>
+          </div>
 
-          <section className="pastel-card p-6 sm:p-8 text-center space-y-4">
-            {alertMsg && (
-              <div className="max-w-xl mx-auto p-3.5 rounded-2xl bg-[#FFF0F3] border border-rose-200 text-rose-600 text-sm font-semibold flex items-center justify-center gap-2">
-                <Icon name="AlertCircle" size={18} />
-                <span>{alertMsg}</span>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+              <div>
+                <span className="text-xs font-bold text-[#8B6CD9]">ขั้นตอนที่ 2</span>
+                <h2 className="text-lg sm:text-xl font-extrabold text-[#3D3554]">
+                  เลือกบุคลิกภาพของทั้ง 2 คน
+                </h2>
               </div>
-            )}
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+              <div className="flex flex-wrap items-center gap-2">
+                {savedResult && (
+                  <button
+                    type="button"
+                    onClick={() => setTypeA(savedResult.type)}
+                    className="px-3.5 py-2 rounded-full bg-[#F3EDFF] hover:bg-[#E9DFFD] text-[#5B3EA8] text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <Icon name="Sparkles" size={14} />
+                    <span>ใช้ผลของฉัน ({savedResult.type}) เป็นคนที่ 1</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleSwapTypes}
+                  className="px-3.5 py-2 rounded-full bg-white hover:bg-[#F8F5FF] text-[#6A5D8F] border border-[#E5DDF7] text-xs font-bold flex items-center gap-1.5"
+                >
+                  <Icon name="ArrowLeftRight" size={14} />
+                  <span>สลับฝั่ง</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <TypePickerBox
+                filterPrefix="คนที่ 1 (Person 1)"
+                label="บุคลิกภาพของฉัน / คนที่ 1"
+                sublabel="เลือกบุคลิกภาพของคุณ หรือบุคคลที่ 1"
+                selectedCode={typeA}
+                onSelect={(c) => {
+                  setTypeA(c);
+                  setAlertMsg('');
+                }}
+                accentColor="#6A4BB8"
+              />
+
+              <TypePickerBox
+                filterPrefix="คนที่ 2 (Person 2)"
+                label="บุคลิกภาพของอีกฝ่าย / คนที่ 2"
+                sublabel="เลือกบุคลิกภาพของเพื่อน คนรัก หรือสมาชิกในครอบครัว"
+                selectedCode={typeB}
+                onSelect={(c) => {
+                  setTypeB(c);
+                  setAlertMsg('');
+                }}
+                accentColor="#B8477A"
+              />
+            </div>
+          </div>
+
+          {alertMsg && (
+            <div className="p-4 rounded-2xl bg-[#FFF0F3] border border-rose-200 text-rose-600 text-sm font-bold flex items-center justify-center gap-2 text-center">
+              <Icon name="AlertCircle" size={19} />
+              <span>{alertMsg}</span>
+            </div>
+          )}
+
+          <div className="pastel-card p-6 sm:p-8 text-center space-y-4 bg-gradient-to-r from-[#F4EEFF] via-[#FFFDF8] to-[#FCEBF5]">
+            <div className="flex items-center justify-center gap-3 text-lg sm:text-xl font-extrabold text-[#3D3554]">
+              <span className="font-en px-3.5 py-1 rounded-full bg-white shadow-xs text-[#6A4BB8]">
+                {typeA || '???'}
+              </span>
+              <Icon name="HeartHandshake" size={24} className="text-[#D45D8E]" />
+              <span className="font-en px-3.5 py-1 rounded-full bg-white shadow-xs text-[#B8477A]">
+                {typeB || '???'}
+              </span>
+            </div>
+
+            <div>
               <button
                 type="button"
                 onClick={handleAnalyze}
-                className={`pastel-btn px-8 py-4 rounded-full font-bold text-base sm:text-lg shadow-lg flex items-center justify-center gap-2.5 ${
-                  canAnalyze
-                    ? 'bg-gradient-to-r from-[#9D7EE8] via-[#8B6CD9] to-[#7453C9] text-white'
-                    : 'bg-[#E9DFFD] text-[#6A4BB8]'
-                }`}
+                className="pastel-btn px-8 sm:px-10 py-4 rounded-full bg-gradient-to-r from-[#9D7EE8] via-[#B86BB8] to-[#D45D8E] text-white font-bold text-base sm:text-lg shadow-lg inline-flex items-center gap-2.5"
               >
                 <Icon name="Sparkles" size={20} />
-                <span>วิเคราะห์ความสัมพันธ์ของเรา</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onNavigate('home')}
-                className="pastel-btn px-6 py-4 rounded-full bg-white hover:bg-slate-50 text-[#64578A] border border-slate-200 font-bold text-sm sm:text-base flex items-center justify-center gap-2"
-              >
-                <Icon name="Home" size={17} />
-                <span>กลับหน้าแรก</span>
+                <span>วิเคราะห์ความเข้ากันได้</span>
               </button>
             </div>
-          </section>
+
+            {!savedResult && (
+              <p className="text-xs text-[#7D6FA3]">
+                ยังไม่รู้บุคลิกภาพของตัวเองใช่ไหม?{' '}
+                <button
+                  onClick={() => onNavigate('quiz')}
+                  className="font-bold text-[#6A4BB8] underline"
+                >
+                  ไปทำแบบทดสอบ 40 ข้อก่อนได้เลย
+                </button>
+              </p>
+            )}
+          </div>
         </div>
       );
     };
@@ -3766,10 +4393,6 @@
     // =========================================================================
     const App = () => {
       const [activePage, setActivePage] = useState('home');
-      const [modalTypeCode, setModalTypeCode] = useState(null);
-      const [careerFilterMbti, setCareerFilterMbti] = useState('ALL');
-      const [compatPreset, setCompatPreset] = useState({ typeA: '', typeB: '', mode: '' });
-
       const [answers, setAnswers] = useState(() => {
         try {
           const saved = localStorage.getItem(STORAGE_KEYS.ANSWERS);
@@ -3778,17 +4401,15 @@
           return {};
         }
       });
-
       const [currentQIdx, setCurrentQIdx] = useState(() => {
         try {
           const saved = localStorage.getItem(STORAGE_KEYS.CURRENT_Q);
-          const idx = saved ? parseInt(saved, 10) : 0;
-          return idx >= 0 && idx < QUIZ_QUESTIONS.length ? idx : 0;
+          const parsed = saved ? parseInt(saved, 10) : 0;
+          return parsed >= 0 && parsed < QUIZ_QUESTIONS.length ? parsed : 0;
         } catch {
           return 0;
         }
       });
-
       const [savedResult, setSavedResult] = useState(() => {
         try {
           const saved = localStorage.getItem(STORAGE_KEYS.RESULT);
@@ -3797,7 +4418,6 @@
           return null;
         }
       });
-
       const [savedCompatResult, setSavedCompatResult] = useState(() => {
         try {
           const saved = localStorage.getItem(STORAGE_KEYS.COMPAT);
@@ -3806,6 +4426,11 @@
           return null;
         }
       });
+
+      const [modalTypeCode, setModalTypeCode] = useState(null);
+      const [careerFilterMbti, setCareerFilterMbti] = useState('ALL');
+      const [compatPreselectA, setCompatPreselectA] = useState('');
+      const [compatPreselectB, setCompatPreselectB] = useState('');
 
       useEffect(() => {
         try {
@@ -3835,39 +4460,42 @@
         } catch {}
       }, [savedCompatResult]);
 
-      useEffect(() => {
+      const handleNavigate = (page) => {
+        setActivePage(page);
         window.scrollTo({ top: 0, behavior: 'smooth' });
-      }, [activePage]);
+      };
 
-      const handleCompleteQuiz = () => {
-        const computed = calculateMBTIResult(answers);
-        setSavedResult(computed);
+      const handleQuizComplete = () => {
+        const res = calculateMBTIResult(answers);
+        setSavedResult(res);
+        setCareerFilterMbti(res.type);
+        setCompatPreselectA(res.type);
         setActivePage('result');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       };
 
       const handleRetakeQuiz = () => {
         setAnswers({});
         setCurrentQIdx(0);
-        try {
-          localStorage.removeItem(STORAGE_KEYS.ANSWERS);
-          localStorage.removeItem(STORAGE_KEYS.CURRENT_Q);
-        } catch {}
         setActivePage('quiz');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       };
 
-      const handleExploreCareersForType = (mbtiCode) => {
-        setCareerFilterMbti(mbtiCode || 'ALL');
+      const handleExploreCareersForType = (code) => {
+        setCareerFilterMbti(code);
         setActivePage('careers');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       };
 
-      const handleOpenCompatibilityForType = (mbtiCode) => {
-        setCompatPreset({
-          typeA: savedResult?.type || mbtiCode || 'INFP',
-          typeB: savedResult?.type && savedResult.type !== mbtiCode ? mbtiCode : '',
-          mode: 'friendship'
-        });
-        setSavedCompatResult(null);
+      const handleGoToCompatibility = (code) => {
+        if (savedResult && savedResult.type !== code) {
+          setCompatPreselectA(savedResult.type);
+          setCompatPreselectB(code);
+        } else {
+          setCompatPreselectA(code);
+        }
         setActivePage('compatibility');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       };
 
       return (
@@ -3875,14 +4503,14 @@
           <div>
             <Navbar
               activePage={activePage}
-              onNavigate={setActivePage}
+              onNavigate={handleNavigate}
               savedResult={savedResult}
             />
 
-            <main>
+            <main className="pb-6">
               {activePage === 'home' && (
                 <HomePage
-                  onNavigate={setActivePage}
+                  onNavigate={handleNavigate}
                   onSelectType={(code) => setModalTypeCode(code)}
                   savedResult={savedResult}
                 />
@@ -3894,7 +4522,7 @@
                   setAnswers={setAnswers}
                   currentIdx={currentQIdx}
                   setCurrentIdx={setCurrentQIdx}
-                  onComplete={handleCompleteQuiz}
+                  onComplete={handleQuizComplete}
                 />
               )}
 
@@ -3903,8 +4531,14 @@
                   result={savedResult}
                   onRetake={handleRetakeQuiz}
                   onExploreCareers={handleExploreCareersForType}
-                  onCheckCompatibility={handleOpenCompatibilityForType}
-                  onNavigate={setActivePage}
+                  onCheckCompatibility={handleGoToCompatibility}
+                  onNavigate={handleNavigate}
+                />
+              )}
+
+              {activePage === 'types' && (
+                <SixteenTypesPage
+                  onSelectType={(code) => setModalTypeCode(code)}
                 />
               )}
 
@@ -3917,33 +4551,26 @@
                 />
               )}
 
-              {activePage === 'types' && (
-                <SixteenTypesPage
-                  onSelectType={(code) => setModalTypeCode(code)}
-                />
-              )}
-
               {activePage === 'compatibility' && (
                 <CompatibilityPage
                   savedResult={savedResult}
-                  initialTypeA={compatPreset.typeA}
-                  initialTypeB={compatPreset.typeB}
-                  initialMode={compatPreset.mode}
+                  initialTypeA={compatPreselectA}
+                  initialTypeB={compatPreselectB}
                   savedCompatResult={savedCompatResult}
                   setSavedCompatResult={setSavedCompatResult}
-                  onNavigate={setActivePage}
+                  onNavigate={handleNavigate}
                 />
               )}
             </main>
           </div>
 
-          <Footer onNavigate={setActivePage} />
+          <Footer onNavigate={handleNavigate} />
 
           <PersonalityModal
             typeCode={modalTypeCode}
             onClose={() => setModalTypeCode(null)}
             onExploreCareers={handleExploreCareersForType}
-            onCheckCompatibility={handleOpenCompatibilityForType}
+            onCheckCompatibility={handleGoToCompatibility}
           />
         </div>
       );
