@@ -1,0 +1,3126 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Discover Your World – แบบทดสอบบุคลิกภาพ MBTI</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans Thai & Quicksand -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --lavender: #C9B6F2;
+      --light-purple: #E9DFFD;
+      --cream: #FFFDF8;
+      --soft-pink: #F9DDEB;
+      --baby-blue: #DCEEFF;
+      --mint-green: #DDF2E4;
+      --peach: #FFE5D2;
+    }
+
+    body {
+      font-family: 'Noto Sans Thai', 'Quicksand', sans-serif;
+      background-color: #FFFDF8;
+      background-image:
+        radial-gradient(at 10% 10%, rgba(233, 223, 253, 0.55) 0px, transparent 50%),
+        radial-gradient(at 90% 15%, rgba(249, 221, 235, 0.5) 0px, transparent 50%),
+        radial-gradient(at 85% 85%, rgba(220, 238, 255, 0.55) 0px, transparent 50%),
+        radial-gradient(at 15% 85%, rgba(221, 242, 228, 0.5) 0px, transparent 50%);
+      background-attachment: fixed;
+      color: #3D3554;
+      overflow-x: hidden;
+    }
+
+    .font-en {
+      font-family: 'Quicksand', 'Noto Sans Thai', sans-serif;
+    }
+
+    .pastel-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-radius: 24px;
+      box-shadow: 0 10px 30px -5px rgba(154, 134, 204, 0.14), 0 4px 12px -2px rgba(154, 134, 204, 0.08);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+    }
+
+    .pastel-btn {
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .pastel-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+    .pastel-btn:active:not(:disabled) {
+      transform: translateY(0px) scale(0.98);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(1.5deg); }
+    }
+    .animate-float {
+      animation: floatSlow 4.5s ease-in-out infinite;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.45; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.12); }
+    }
+    .animate-twinkle {
+      animation: twinkle 3s ease-in-out infinite;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .page-enter {
+      animation: fadeSlideUp 0.35s ease-out forwards;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #FFFDF8; }
+    ::-webkit-scrollbar-thumb { background: #D7C7F7; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #BFA8F0; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // =========================================================================
+    // 1. ICON WRAPPER (Lucide Icons)
+    // =========================================================================
+    const Icon = ({ name, size = 20, className = "" }) => {
+      const ref = useRef(null);
+      useEffect(() => {
+        if (!ref.current || !window.lucide) return;
+        const iconDef = window.lucide.icons[name];
+        if (!iconDef) return;
+        const svgElement = window.lucide.createElement(iconDef);
+        svgElement.setAttribute('width', size);
+        svgElement.setAttribute('height', size);
+        if (className) svgElement.setAttribute('class', className);
+        ref.current.innerHTML = '';
+        ref.current.appendChild(svgElement);
+      }, [name, size, className]);
+      return <span ref={ref} className="inline-flex items-center justify-center shrink-0" />;
+    };
+
+    // =========================================================================
+    // 2. COLOR SYSTEM BY PERSONALITY GROUP
+    //    (NF = Mint Green, SJ = Baby Blue)
+    // =========================================================================
+    const GROUP_THEMES = {
+      NT: {
+        code: 'NT',
+        nameTh: 'นักคิดและนักวางกลยุทธ์',
+        nameEn: 'Analysts',
+        desc: 'ช่างสงสัย มีเหตุผล รักการเรียนรู้ ชอบวางแผนและมองเห็นภาพรวมของอนาคต',
+        primary: '#8B6CD9',
+        primaryDark: '#6A4BB8',
+        bgSoft: '#F3EDFF',
+        bgGradient: 'from-[#E9DFFD] via-[#F5EFFF] to-[#FCEBF5]',
+        badgeBg: '#E9DFFD',
+        badgeText: '#6A4BB8',
+        border: '#D5C2FA',
+        barGradient: 'from-[#A589EB] to-[#7D5CD4]',
+        circleBg: '#EFE7FF',
+        accentHex: '#9D7EE8'
+      },
+      NF: {
+        code: 'NF',
+        nameTh: 'นักอุดมการณ์และผู้เข้าใจผู้อื่น',
+        nameEn: 'Diplomats',
+        desc: 'อบอุ่น เห็นอกเห็นใจ มีจินตนาการสูง และมุ่งมั่นสร้างสิ่งดี ๆ ให้กับผู้คน',
+        primary: '#3DA66F',
+        primaryDark: '#267A4E',
+        bgSoft: '#EBF9F0',
+        bgGradient: 'from-[#DDF2E4] via-[#EEFAF2] to-[#E6F8F3]',
+        badgeBg: '#DDF2E4',
+        badgeText: '#267A4E',
+        border: '#B5E6C7',
+        barGradient: 'from-[#63C792] to-[#369C67]',
+        circleBg: '#E3F7EA',
+        accentHex: '#48B57C'
+      },
+      SJ: {
+        code: 'SJ',
+        nameTh: 'ผู้พิทักษ์และผู้จัดระบบ',
+        nameEn: 'Sentinels',
+        desc: 'มีความรับผิดชอบ รอบคอบ พึ่งพาได้ ใส่ใจรายละเอียด และรักความสงบเรียบร้อย',
+        primary: '#3B8AC4',
+        primaryDark: '#23689B',
+        bgSoft: '#EAF5FF',
+        bgGradient: 'from-[#DCEEFF] via-[#EDF7FF] to-[#E8F4FD]',
+        badgeBg: '#DCEEFF',
+        badgeText: '#23689B',
+        border: '#B8DCFA',
+        barGradient: 'from-[#64B1EB] to-[#3682BD]',
+        circleBg: '#E3F2FF',
+        accentHex: '#4FA0DC'
+      },
+      SP: {
+        code: 'SP',
+        nameTh: 'นักผจญภัยและนักลงมือทำ',
+        nameEn: 'Explorers',
+        desc: 'คล่องแคล่ว ปรับตัวเก่ง ชอบเรียนรู้ผ่านประสบการณ์จริง และกล้าลองสิ่งใหม่',
+        primary: '#E08244',
+        primaryDark: '#B85C23',
+        bgSoft: '#FFF3E8',
+        bgGradient: 'from-[#FFE5D2] via-[#FFF1E6] to-[#FFF7DF]',
+        badgeBg: '#FFE5D2',
+        badgeText: '#B85C23',
+        border: '#F7C9A6',
+        barGradient: 'from-[#F5A36C] to-[#DB7837]',
+        circleBg: '#FFEDE0',
+        accentHex: '#EC8D4E'
+      }
+    };
+
+    // =========================================================================
+    // 3. CUTE CHIBI CHARACTER ILLUSTRATIONS (16 UNIQUE SVG AVATARS)
+    // =========================================================================
+    const CharacterAvatar = ({ type, size = 120, className = "" }) => {
+      const configs = {
+        // NT - Purple / Lavender
+        INTJ: { bg: '#EFE7FF', ring: '#C9B6F2', hair: '#3B3355', hairStyle: 'shortNeat', outfit: '#6A4BB8', collar: '#E9DFFD', glasses: true, prop: 'book', eye: '#7C5CE0' },
+        INTP: { bg: '#ECE4FF', ring: '#BFA8F0', hair: '#4B4266', hairStyle: 'messy', outfit: '#8B6CD9', collar: '#FFFDF8', glasses: true, prop: 'atom', eye: '#6D4EC9' },
+        ENTJ: { bg: '#F4E8FF', ring: '#D4B5F7', hair: '#5A3248', hairStyle: 'longStraight', outfit: '#9E4770', collar: '#FFE5D2', crown: true, prop: 'flag', eye: '#9E4770' },
+        ENTP: { bg: '#EFE8FF', ring: '#C4B0F5', hair: '#6E4E3A', hairStyle: 'spiky', outfit: '#7B61FF', collar: '#FFE8A3', prop: 'bulb', eye: '#7B61FF' },
+        // NF - Mint Green (Swapped!)
+        INFJ: { bg: '#E3F7EA', ring: '#B5E6C7', hair: '#3E4B6E', hairStyle: 'longWave', outfit: '#3D7E68', collar: '#DDF2E4', prop: 'lantern', eye: '#358E63' },
+        INFP: { bg: '#E7F9EE', ring: '#B8E8CA', hair: '#7A5C52', hairStyle: 'flowerHair', outfit: '#4EA87A', collar: '#FFFDF8', flowers: true, prop: 'heart', eye: '#3DA66F' },
+        ENFJ: { bg: '#E2F6EA', ring: '#ADE3C1', hair: '#5E4634', hairStyle: 'longWarm', outfit: '#2E7D5B', collar: '#FFF3C4', prop: 'wand', eye: '#2C8C62' },
+        ENFP: { bg: '#E6F9ED', ring: '#B2E6C5', hair: '#8C5E3C', hairStyle: 'ponytail', outfit: '#38B28B', collar: '#FFE5D2', prop: 'plane', eye: '#289E78' },
+        // SJ - Baby Blue (Swapped!)
+        ISTJ: { bg: '#E3F2FF', ring: '#B8DCFA', hair: '#2D3A4B', hairStyle: 'shortNeat', outfit: '#3A6B9C', collar: '#DCEEFF', glasses: true, prop: 'clipboard', eye: '#2D6A9F' },
+        ISFJ: { bg: '#E6F4FF', ring: '#BEE0FC', hair: '#6E4E42', hairStyle: 'braids', outfit: '#5D9BD5', collar: '#FFFDF8', ribbon: '#F7A8C4', prop: 'heart', eye: '#3B8AC4' },
+        ESTJ: { bg: '#E1F1FF', ring: '#AED7FA', hair: '#3D352E', hairStyle: 'shortNeat', outfit: '#2B5B84', collar: '#FFE8A3', prop: 'compass', eye: '#2B5B84' },
+        ESFJ: { bg: '#E7F5FF', ring: '#BFE1FC', hair: '#754C38', hairStyle: 'longWave', outfit: '#4B8EC2', collar: '#F9DDEB', ribbon: '#DCEEFF', prop: 'gift', eye: '#367EB5' },
+        // SP - Peach / Amber
+        ISTP: { bg: '#FFEDE0', ring: '#F7C9A6', hair: '#4A3B32', hairStyle: 'spiky', outfit: '#C96F36', collar: '#DCEEFF', goggles: true, prop: 'wrench', eye: '#B85C23' },
+        ISFP: { bg: '#FFF0E5', ring: '#FAD0B1', hair: '#855A44', hairStyle: 'beret', outfit: '#E68A5C', collar: '#FFFDF8', beret: '#F48FB1', prop: 'palette', eye: '#D46E3A' },
+        ESTP: { bg: '#FFECE0', ring: '#F5C39E', hair: '#4D3627', hairStyle: 'spiky', outfit: '#E07A38', collar: '#FFF3C4', shades: true, prop: 'star', eye: '#C96324' },
+        ESFP: { bg: '#FFEBE6', ring: '#F8C4C4', hair: '#693E52', hairStyle: 'twintails', outfit: '#E56B8C', collar: '#FFF3C4', ribbon: '#FFE5D2', prop: 'mic', eye: '#D95379' },
+      };
+
+      const c = configs[type] || configs.INFP;
+
+      return (
+        <div
+          style={{ width: size, height: size, backgroundColor: c.bg, borderColor: c.ring }}
+          className={`relative rounded-full border-[3px] flex items-center justify-center overflow-hidden shadow-inner select-none shrink-0 ${className}`}
+        >
+          <svg viewBox="0 0 120 120" className="w-full h-full">
+            {/* Soft background sparkles */}
+            <circle cx="24" cy="28" r="3" fill="#FFD166" opacity="0.85" />
+            <circle cx="96" cy="24" r="2.5" fill="#FF9EBB" opacity="0.85" />
+            <circle cx="94" cy="88" r="3" fill="#A0C4FF" opacity="0.75" />
+            <path d="M22 82 L24 77 L26 82 L31 84 L26 86 L24 91 L22 86 L17 84 Z" fill="#FFD166" opacity="0.9" />
+
+            {/* Back Hair */}
+            {(c.hairStyle === 'longWave' || c.hairStyle === 'longStraight' || c.hairStyle === 'longWarm' || c.hairStyle === 'flowerHair') && (
+              <path d="M32 52 C28 76, 30 96, 40 104 L80 104 C90 96, 92 76, 88 52 Z" fill={c.hair} />
+            )}
+            {c.hairStyle === 'twintails' && (
+              <>
+                <path d="M34 50 C20 62, 18 86, 26 98 C32 92, 34 76, 38 62 Z" fill={c.hair} />
+                <path d="M86 50 C100 62, 102 86, 94 98 C88 92, 86 76, 82 62 Z" fill={c.hair} />
+              </>
+            )}
+            {c.hairStyle === 'braids' && (
+              <>
+                <rect x="29" y="58" width="9" height="36" rx="4.5" fill={c.hair} />
+                <rect x="82" y="58" width="9" height="36" rx="4.5" fill={c.hair} />
+                <circle cx="33.5" cy="90" r="3.5" fill={c.ribbon || '#F7A8C4'} />
+                <circle cx="86.5" cy="90" r="3.5" fill={c.ribbon || '#F7A8C4'} />
+              </>
+            )}
+            {c.hairStyle === 'ponytail' && (
+              <path d="M82 40 C98 38, 104 54, 96 72 C90 64, 86 56, 82 52 Z" fill={c.hair} />
+            )}
+
+            {/* Cute Chibi Body / Outfit */}
+            <path d="M38 116 C38 93, 47 86, 60 86 C73 86, 82 93, 82 116 Z" fill={c.outfit} />
+            {/* Collar */}
+            <path d="M49 86 L60 97 L71 86 Z" fill={c.collar} />
+            {/* Neck */}
+            <rect x="55" y="79" width="10" height="10" rx="4" fill="#FFE6D5" />
+
+            {/* Head */}
+            <ellipse cx="60" cy="58" rx="24" ry="22" fill="#FFEDE0" />
+
+            {/* Cute Cheeks */}
+            <ellipse cx="45" cy="64" rx="4.5" ry="2.6" fill="#FF9EB5" opacity="0.55" />
+            <ellipse cx="75" cy="64" rx="4.5" ry="2.6" fill="#FF9EB5" opacity="0.55" />
+
+            {/* Eyes */}
+            {c.shades ? (
+              <g>
+                <rect x="41" y="53" width="16" height="9" rx="3" fill="#2D2A3E" />
+                <rect x="63" y="53" width="16" height="9" rx="3" fill="#2D2A3E" />
+                <line x1="57" y1="56" x2="63" y2="56" stroke="#2D2A3E" strokeWidth="2.5" />
+                <line x1="44" y1="55" x2="48" y2="59" stroke="#FFFFFF" strokeWidth="1.5" opacity="0.6" />
+                <line x1="66" y1="55" x2="70" y2="59" stroke="#FFFFFF" strokeWidth="1.5" opacity="0.6" />
+              </g>
+            ) : (
+              <g>
+                <circle cx="49" cy="58" r="4.5" fill={c.eye} />
+                <circle cx="71" cy="58" r="4.5" fill={c.eye} />
+                <circle cx="47.5" cy="56.5" r="1.7" fill="#FFFFFF" />
+                <circle cx="69.5" cy="56.5" r="1.7" fill="#FFFFFF" />
+                <circle cx="50.5" cy="59.5" r="0.9" fill="#FFFFFF" />
+                <circle cx="72.5" cy="59.5" r="0.9" fill="#FFFFFF" />
+              </g>
+            )}
+
+            {/* Glasses if applicable */}
+            {c.glasses && (
+              <g fill="none" stroke="#4A4260" strokeWidth="1.8">
+                <circle cx="49" cy="58" r="7.5" />
+                <circle cx="71" cy="58" r="7.5" />
+                <line x1="56.5" y1="58" x2="63.5" y2="58" />
+              </g>
+            )}
+
+            {/* Cute Smile */}
+            <path d="M56 67 Q60 71 64 67" fill="none" stroke="#C96F6F" strokeWidth="2.2" strokeLinecap="round" />
+
+            {/* Front Hair / Bangs */}
+            <path d="M35 55 C35 34, 48 28, 60 28 C72 28, 85 34, 85 55 C81 44, 75 41, 69 45 C65 40, 58 40, 53 46 C47 41, 40 44, 35 55 Z" fill={c.hair} />
+
+            {/* Spiky hair tufts */}
+            {(c.hairStyle === 'spiky' || c.hairStyle === 'messy') && (
+              <path d="M48 30 L52 21 L58 28 L63 20 L68 28 L74 23 L72 31 Z" fill={c.hair} />
+            )}
+
+            {/* Head Accessories */}
+            {c.crown && (
+              <path d="M49 29 L51 20 L56 25 L60 18 L64 25 L69 20 L71 29 Z" fill="#FFD166" stroke="#E0A82E" strokeWidth="1.2" />
+            )}
+            {c.goggles && (
+              <g>
+                <rect x="42" y="34" width="36" height="8" rx="4" fill="#5C4D44" />
+                <circle cx="51" cy="38" r="5" fill="#A0E4FF" stroke="#D99B52" strokeWidth="2" />
+                <circle cx="69" cy="38" r="5" fill="#A0E4FF" stroke="#D99B52" strokeWidth="2" />
+              </g>
+            )}
+            {c.beret && (
+              <ellipse cx="64" cy="31" rx="22" ry="9" transform="rotate(-10 64 31)" fill={c.beret} />
+            )}
+            {c.flowers && (
+              <g>
+                <circle cx="43" cy="38" r="4" fill="#FFB5C5" />
+                <circle cx="43" cy="38" r="1.5" fill="#FFF3B0" />
+                <circle cx="77" cy="38" r="4" fill="#B5EAD7" />
+                <circle cx="77" cy="38" r="1.5" fill="#FFF3B0" />
+                <circle cx="60" cy="33" r="4" fill="#FFF3B0" />
+                <circle cx="60" cy="33" r="1.5" fill="#FF9AA2" />
+              </g>
+            )}
+            {c.ribbon && !c.beret && (
+              <g transform="translate(76, 34)">
+                <path d="M0 0 L-7 -5 L-5 3 Z" fill={c.ribbon} />
+                <path d="M0 0 L7 -5 L5 3 Z" fill={c.ribbon} />
+                <circle cx="0" cy="-1" r="2.2" fill="#FFF" />
+              </g>
+            )}
+
+            {/* Character Mini Props */}
+            {c.prop === 'bulb' && (
+              <g transform="translate(86, 68)">
+                <circle cx="8" cy="8" r="7" fill="#FFF3B0" stroke="#F4C430" strokeWidth="1.5" />
+                <rect x="5" y="14" width="6" height="4" rx="1" fill="#A0AEC0" />
+              </g>
+            )}
+            {c.prop === 'book' && (
+              <g transform="translate(76, 84)">
+                <rect x="0" y="0" width="16" height="19" rx="2.5" fill="#9D7EE8" stroke="#FFF" strokeWidth="1.5" />
+                <line x1="4" y1="5" x2="12" y2="5" stroke="#FFF" strokeWidth="1.5" />
+                <line x1="4" y1="9" x2="10" y2="9" stroke="#FFF" strokeWidth="1.5" />
+              </g>
+            )}
+            {c.prop === 'clipboard' && (
+              <g transform="translate(76, 83)">
+                <rect x="0" y="2" width="16" height="20" rx="2.5" fill="#E8C39E" stroke="#FFF" strokeWidth="1.5" />
+                <rect x="2" y="5" width="12" height="14" rx="1" fill="#FFF" />
+                <line x1="4" y1="9" x2="11" y2="9" stroke="#5D9BD5" strokeWidth="1.5" />
+                <line x1="4" y1="13" x2="11" y2="13" stroke="#5D9BD5" strokeWidth="1.5" />
+              </g>
+            )}
+            {c.prop === 'palette' && (
+              <g transform="translate(76, 84)">
+                <ellipse cx="10" cy="10" rx="10" ry="8" fill="#FDE4CF" stroke="#D4A373" strokeWidth="1.5" />
+                <circle cx="6" cy="8" r="2" fill="#FF758F" />
+                <circle cx="11" cy="6" r="2" fill="#70D6FF" />
+                <circle cx="15" cy="10" r="2" fill="#FFD166" />
+              </g>
+            )}
+            {c.prop === 'lantern' && (
+              <g transform="translate(80, 76)">
+                <rect x="2" y="4" width="12" height="15" rx="3" fill="#FFF3B0" stroke="#48B57C" strokeWidth="1.8" />
+                <circle cx="8" cy="11.5" r="3" fill="#FFD166" />
+              </g>
+            )}
+            {c.prop === 'wand' && (
+              <g transform="translate(82, 66)">
+                <line x1="4" y1="26" x2="12" y2="8" stroke="#E0A82E" strokeWidth="2.5" strokeLinecap="round" />
+                <circle cx="12" cy="7" r="5" fill="#FFD166" />
+              </g>
+            )}
+            {c.prop === 'plane' && (
+              <g transform="translate(82, 24)">
+                <path d="M0 10 L18 2 L11 17 L8 12 Z" fill="#FFFFFF" stroke="#48B57C" strokeWidth="1.5" strokeLinejoin="round" />
+              </g>
+            )}
+            {c.prop === 'compass' && (
+              <g transform="translate(77, 83)">
+                <circle cx="10" cy="10" r="9" fill="#FFF" stroke="#3B8AC4" strokeWidth="2" />
+                <polygon points="10,4 13,10 10,16 7,10" fill="#E07A38" />
+              </g>
+            )}
+            {c.prop === 'gift' && (
+              <g transform="translate(77, 84)">
+                <rect x="0" y="4" width="18" height="15" rx="2" fill="#F9DDEB" stroke="#FFF" strokeWidth="1.5" />
+                <line x1="9" y1="4" x2="9" y2="19" stroke="#FFD166" strokeWidth="2.5" />
+                <line x1="0" y1="11" x2="18" y2="11" stroke="#FFD166" strokeWidth="2.5" />
+              </g>
+            )}
+            {c.prop === 'wrench' && (
+              <g transform="translate(81, 74)">
+                <path d="M4 22 L14 8" stroke="#8D99AE" strokeWidth="4" strokeLinecap="round" />
+                <circle cx="15" cy="7" r="4.5" fill="#8D99AE" />
+                <circle cx="16" cy="6" r="2" fill={c.bg} />
+              </g>
+            )}
+            {c.prop === 'mic' && (
+              <g transform="translate(82, 74)">
+                <line x1="6" y1="22" x2="12" y2="10" stroke="#4A4E69" strokeWidth="3" strokeLinecap="round" />
+                <circle cx="13" cy="8" r="4.5" fill="#FF8FA3" stroke="#FFF" strokeWidth="1.2" />
+              </g>
+            )}
+            {c.prop === 'atom' && (
+              <g transform="translate(82, 24)">
+                <ellipse cx="10" cy="10" rx="9" ry="4" transform="rotate(30 10 10)" fill="none" stroke="#8B6CD9" strokeWidth="1.5" />
+                <ellipse cx="10" cy="10" rx="9" ry="4" transform="rotate(-30 10 10)" fill="none" stroke="#8B6CD9" strokeWidth="1.5" />
+                <circle cx="10" cy="10" r="2.2" fill="#FFD166" />
+              </g>
+            )}
+            {c.prop === 'flag' && (
+              <g transform="translate(85, 68)">
+                <line x1="2" y1="26" x2="2" y2="4" stroke="#E0A82E" strokeWidth="2.2" />
+                <polygon points="2,4 16,9 2,14" fill="#FF758F" />
+              </g>
+            )}
+          </svg>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 4. COMPLETE 16 PERSONALITIES DATABASE
+    // =========================================================================
+    const PERSONALITIES = {
+      INTJ: {
+        code: 'INTJ',
+        group: 'NT',
+        enTitle: 'The Architect',
+        thTitle: 'นักวางแผนผู้รอบรู้',
+        shortDesc: 'นักคิดเชิงกลยุทธ์ที่ชอบวางแผนระยะยาว มีเป้าหมายชัดเจน และรักการแก้โจทย์ที่ซับซ้อน',
+        description: 'คุณเป็นคนที่มีวิสัยทัศน์กว้างไกล ชอบคิดวิเคราะห์อย่างเป็นระบบ และมักมองเห็นรูปแบบหรือความเป็นไปได้ในอนาคตที่คนอื่นอาจมองข้าม คุณรักการเรียนรู้สิ่งใหม่ด้วยตัวเอง มีมาตรฐานสูง และภูมิใจเมื่อได้วางแผนทุกอย่างให้สำเร็จอย่างสมบูรณ์แบบ',
+        strengths: [
+          'คิดวิเคราะห์อย่างมีเหตุผลและมองเห็นภาพรวมระยะยาว',
+          'วางแผนเก่ง จัดลำดับความสำคัญได้อย่างเฉียบคม',
+          'มุ่งมั่นตั้งใจสูง เมื่อปักใจทำอะไรแล้วจะทุ่มเทเต็มที่',
+          'เรียนรู้เรื่องยาก ๆ ได้เร็วด้วยตนเอง'
+        ],
+        growth: [
+          'เปิดใจรับฟังความคิดเห็นที่แตกต่างจากเพื่อนร่วมทีมมากขึ้น',
+          'ฝึกแสดงความรู้สึกและความชื่นชมต่อคนรอบข้างอย่างอ่อนโยน',
+          'ยืดหยุ่นเมื่อแผนการเกิดการเปลี่ยนแปลงกะทันหัน'
+        ],
+        interests: ['ปริศนาตรรกะและเกมวางแผน', 'วิทยาศาสตร์และเทคโนโลยี', 'การเขียนโค้ดหรือออกแบบระบบ', 'การอ่านหนังสือเชิงลึก'],
+        environment: 'พื้นที่เงียบสงบ เป็นระเบียบ มีอิสระในการคิดค้นและวางแผนงานด้วยตนเอง โดยไม่มีกฎเกณฑ์ที่ซ้ำซ้อนเกินจำเป็น',
+        skills: ['การคิดเชิงกลยุทธ์', 'การวิเคราะห์ข้อมูล', 'การแก้ปัญหาซับซ้อน', 'การบริหารเวลาและเป้าหมาย']
+      },
+      INTP: {
+        code: 'INTP',
+        group: 'NT',
+        enTitle: 'The Thinker',
+        thTitle: 'นักคิดผู้ใฝ่รู้',
+        shortDesc: 'นักสำรวจโลกแห่งไอเดีย ชอบตั้งคำถามว่า "ทำไม" และสนุกกับการค้นหาหลักการเบื้องหลังทุกสิ่ง',
+        description: 'คุณมีสมองที่เต็มไปด้วยความอยากรู้อยากเห็น ชอบสังเกต เชื่อมโยงทฤษฎี และทดลองไอเดียแปลกใหม่อยู่เสมอ คุณไม่ชอบทำตามกรอบเดิม ๆ เพียงเพราะคนอื่นทำกัน แต่ชอบหาคำอธิบายที่สมเหตุสมผลและสร้างสรรค์ในแบบของตัวเอง',
+        strengths: [
+          'ช่างสังเกตและคิดวิเคราะห์ได้อย่างลึกซึ้ง',
+          'มีความคิดสร้างสรรค์ในการเชื่อมโยงไอเดียใหม่ ๆ',
+          'เปิดกว้างทางความคิด ไม่ด่วนตัดสินอะไรง่าย ๆ',
+          'แก้ปัญหาเฉพาะหน้าด้วยตรรกะได้ดีเยี่ยม'
+        ],
+        growth: [
+          'ฝึกจัดระเบียบเวลาและลงมือทำให้เสร็จตามกำหนด',
+          'สื่อสารไอเดียที่ซับซ้อนให้เพื่อนเข้าใจได้ง่ายขึ้น',
+          'ใส่ใจรายละเอียดเล็ก ๆ น้อย ๆ ในชีวิตประจำวัน'
+        ],
+        interests: ['การทดลองวิทยาศาสตร์', 'คณิตศาสตร์และปรัชญา', 'เกมแนวผจญภัยไขปริศนา', 'การประดิษฐ์และเขียนโปรแกรม'],
+        environment: 'บรรยากาศที่เปิดกว้างให้อิสระทางความคิด ได้ทดลองสิ่งใหม่ และพูดคุยแลกเปลี่ยนความรู้กับคนที่สนใจเรื่องเดียวกัน',
+        skills: ['การคิดเชิงตรรกะ', 'การวิจัยและตั้งสมมติฐาน', 'ความคิดสร้างสรรค์เชิงระบบ', 'การวิเคราะห์เชิงลึก']
+      },
+      ENTJ: {
+        code: 'ENTJ',
+        group: 'NT',
+        enTitle: 'The Commander',
+        thTitle: 'ผู้นำผู้มุ่งมั่น',
+        shortDesc: 'ผู้นำโดยธรรมชาติที่กล้าตัดสินใจ มีพลังบวกในการผลักดันทีมและเปลี่ยนไอเดียให้เป็นความจริง',
+        description: 'คุณเป็นคนที่มีความมั่นใจ ชอบความท้าทาย และมีพรสวรรค์ในการจัดระเบียบผู้คนและทรัพยากรเพื่อไปสู่เป้าหมายใหญ่ เวลาทำงานกลุ่ม คุณมักมองเห็นทันทีว่าใครควรทำหน้าที่อะไรเพื่อให้ทีมประสบความสำเร็จอย่างรวดเร็วที่สุด',
+        strengths: [
+          'มีภาวะผู้นำสูง กล้าคิด กล้าตัดสินใจ',
+          'มองเห็นจุดแข็งของแต่ละคนและจัดทีมได้อย่างลงตัว',
+          'สื่อสารชัดเจน ตรงประเด็น และสร้างแรงผลักดันได้ดี',
+          'ไม่ย่อท้อต่ออุปสรรค มองปัญหาเป็นความท้าทาย'
+        ],
+        growth: [
+          'ชะลอจังหวะลงบ้างเพื่อรับฟังความรู้สึกของเพื่อนในทีม',
+          'เปิดโอกาสให้คนอื่นได้ลองเสนอแนวทางของตัวเอง',
+          'ให้เวลาตัวเองได้พักผ่อนโดยไม่ต้องคิดเรื่องเป้าหมายตลอดเวลา'
+        ],
+        interests: ['การเป็นหัวหน้ากิจกรรมหรือประธานนักเรียน', 'การโต้วาทีและพูดในที่สาธารณะ', 'ธุรกิจและการวางแผนโครงการ', 'กีฬาที่ต้องวางกลยุทธ์'],
+        environment: 'สภาพแวดล้อมที่กระฉับกระเฉง มีเป้าหมายท้าทายชัดเจน และเปิดโอกาสให้ได้แสดงศักยภาพความเป็นผู้นำ',
+        skills: ['ภาวะผู้นำและการบริหารทีม', 'การตัดสินใจเชิงกลยุทธ์', 'การเจรจาสื่อสาร', 'การวางแผนโครงการ']
+      },
+      ENTP: {
+        code: 'ENTP',
+        group: 'NT',
+        enTitle: 'The Debater',
+        thTitle: 'นักท้าทายผู้สร้างสรรค์',
+        shortDesc: 'นักคิดไอเดียบรรเจิดที่เต็มไปด้วยอารมณ์ขัน ชอบแลกเปลี่ยนมุมมอง และมองเห็นโอกาสใหม่เสมอ',
+        description: 'คุณเป็นคนหัวไว ช่างพูด และสนุกกับการระดมสมองหาไอเดียที่แหวกแนว คุณชอบตั้งคำถามเพื่อสำรวจมุมมองใหม่ ๆ และสามารถปรับตัวเข้ากับสถานการณ์ที่เปลี่ยนแปลงได้อย่างรวดเร็ว ทำให้บรรยากาศรอบตัวคุณมีชีวิตชีวาเสมอ',
+        strengths: [
+          'ความคิดสร้างสรรค์ล้นเหลือ คิดนอกกรอบได้เก่งมาก',
+          'ปรับตัวเก่ง เรียนรู้สิ่งใหม่ได้อย่างรวดเร็ว',
+          'มีเสน่ห์ในการสื่อสาร เล่าเรื่องสนุกและชวนคิด',
+          'กล้าลองผิดลองถูก ไม่กลัวการเริ่มต้นสิ่งใหม่'
+        ],
+        growth: [
+          'ฝึกโฟกัสกับโปรเจกต์ที่เริ่มไว้ให้สำเร็จทีละอย่าง',
+          'ระมัดระวังคำพูดไม่ให้ดูเหมือนกำลังโต้เถียงจนอีกฝ่ายกังวล',
+          'ฝึกวางแผนรายละเอียดขั้นตอนการทำงานให้ชัดเจนขึ้น'
+        ],
+        interests: ['การระดมสมองและแข่งขันไอเดีย', 'สื่อสร้างสรรค์และคอนเทนต์', 'เทคโนโลยีและนวัตกรรม', 'การพูดคุยแลกเปลี่ยนมุมมอง'],
+        environment: 'พื้นที่ที่ยืดหยุ่น ไม่จำเจ ได้พบปะผู้คนหลากหลาย และเปิดรับไอเดียใหม่ ๆ อยู่ตลอดเวลา',
+        skills: ['การคิดนอกกรอบ', 'การสื่อสารโน้มน้าวใจ', 'การแก้ปัญหาเฉพาะหน้า', 'การสร้างนวัตกรรม']
+      },
+      INFJ: {
+        code: 'INFJ',
+        group: 'NF',
+        enTitle: 'The Advocate',
+        thTitle: 'ผู้แนะนำที่เปี่ยมด้วยอุดมการณ์',
+        shortDesc: 'ผู้เข้าใจจิตใจผู้อื่นอย่างลึกซึ้ง มีความเมตตา และมุ่งมั่นสร้างแรงบันดาลใจที่ดีงามให้โลกใบนี้',
+        description: 'คุณเป็นคนอ่อนโยน ลึกซึ้ง และมีสัญชาตญาณในการเข้าใจความรู้สึกของคนรอบข้างได้อย่างแม่นยำ แม้ภายนอกจะดูเงียบสงบ แต่ภายในใจคุณเต็มไปด้วยความตั้งใจอยากช่วยเหลือผู้อื่นและทำให้สังคมรอบตัวน่าอยู่มากขึ้น',
+        strengths: [
+          'เข้าใจความรู้สึกและแรงจูงใจของผู้อื่นได้อย่างลึกซึ้ง',
+          'มีความคิดสร้างสรรค์ผสานกับความหมายที่ดีงาม',
+          'ซื่อสัตย์ต่อคุณค่าในใจและเป็นเพื่อนที่ไว้ใจได้เสมอ',
+          'วางแผนและมองเห็นแนวโน้มในอนาคตได้ดี'
+        ],
+        growth: [
+          'กล้าปฏิเสธเมื่อรับภาระช่วยเหลือคนอื่นมากเกินกำลัง',
+          'แบ่งปันความรู้สึกของตัวเองให้คนที่ไว้ใจได้รับรู้บ้าง',
+          'ไม่กดดันตัวเองให้ทุกอย่างต้องสมบูรณ์แบบเกินไป'
+        ],
+        interests: ['จิตวิทยาและการเข้าใจผู้คน', 'การเขียนเรื่องราวและศิลปะ', 'กิจกรรมจิตอาสาเพื่อสังคม', 'ดนตรีและภาพยนตร์ที่มีความหมาย'],
+        environment: 'พื้นที่อบอุ่น สงบ เป็นกันเอง ที่ทุกคนเคารพซึ่งกันและกัน และเปิดโอกาสให้ได้ทำงานที่มีคุณค่าต่อผู้อื่น',
+        skills: ['การรับฟังและให้คำปรึกษา', 'การเขียนและสื่อสารเชิงลึก', 'การมองเห็นภาพรวม', 'ความเห็นอกเห็นใจผู้อื่น']
+      },
+      INFP: {
+        code: 'INFP',
+        group: 'NF',
+        enTitle: 'The Mediator',
+        thTitle: 'นักฝันผู้เปี่ยมด้วยเมตตา',
+        shortDesc: 'ผู้มองโลกด้วยหัวใจที่อ่อนโยน จินตนาการกว้างไกล และซื่อสัตย์ต่อคุณค่าในใจของตัวเอง',
+        description: 'คุณเป็นคนที่มีโลกภายในสวยงาม อ่อนโยน และเต็มไปด้วยจินตนาการ คุณให้ความสำคัญกับความจริงใจ ความถูกต้อง และความรู้สึกของทุกคนรอบตัว มักถ่ายทอดความคิดและตัวตนผ่านงานศิลปะ ตัวหนังสือ หรือการคอยอยู่เคียงข้างเพื่อนในวันที่ต้องการกำลังใจ',
+        strengths: [
+          'มีความเห็นอกเห็นใจสูงและเปิดใจยอมรับความแตกต่าง',
+          'จินตนาการสร้างสรรค์ ถ่ายทอดอารมณ์ผ่านงานศิลปะได้ดี',
+          'จริงใจ ซื่อสัตย์ต่อความรู้สึกและอุดมการณ์ของตนเอง',
+          'ใส่ใจรายละเอียดทางอารมณ์ของคนรอบข้าง'
+        ],
+        growth: [
+          'เพิ่มความมั่นใจและกล้าลงมือทำตามความฝันโดยไม่กังวลเกินไป',
+          'ฝึกจัดการงานที่มีกำหนดเวลาให้เป็นระบบมากขึ้น',
+          'อย่าเก็บคำวิจารณ์เล็ก ๆ น้อย ๆ มาคิดมากเกินไป'
+        ],
+        interests: ['การวาดภาพ งานคราฟต์ และดีไซน์', 'การแต่งนิยาย บทกวี หรือเพลง', 'ธรรมชาติ สัตว์เลี้ยง และโลกแฟนตาซี', 'การช่วยเหลือและให้กำลังใจเพื่อน'],
+        environment: 'บรรยากาศที่อบอุ่น ปลอดภัยทางความรู้สึก ไม่มีแรงกดดันสูง และเปิดอิสระให้ได้สร้างสรรค์ผลงานในแบบของตัวเอง',
+        skills: ['ความคิดสร้างสรรค์ทางศิลปะ', 'การเล่าเรื่องและงานเขียน', 'ความเข้าใจในจิตใจมนุษย์', 'การปรับตัวเข้ากับความหลากหลาย']
+      },
+      ENFJ: {
+        code: 'ENFJ',
+        group: 'NF',
+        enTitle: 'The Protagonist',
+        thTitle: 'ผู้นำผู้สร้างแรงบันดาลใจ',
+        shortDesc: 'ผู้ส่งต่อพลังบวกที่คอยสนับสนุนให้ทุกคนในทีมเติบโตและเปล่งประกายไปด้วยกัน',
+        description: 'คุณเป็นคนอบอุ่น มีเสน่ห์ และใส่ใจความรู้สึกของคนรอบข้างอย่างแท้จริง คุณมักมองเห็นศักยภาพที่ดีในตัวเพื่อน ๆ และชอบช่วยเหลือผลักดันให้ทุกคนได้แสดงความสามารถออกมาอย่างเต็มที่',
+        strengths: [
+          'สื่อสารสร้างแรงบันดาลใจและให้กำลังใจผู้อื่นได้ยอดเยี่ยม',
+          'เข้าใจความต้องการของกลุ่มและประสานความสามัคคีได้ดี',
+          'มีความรับผิดชอบสูงและใส่ใจรายละเอียดของคนรอบข้าง',
+          'มองโลกในแง่ดีและพร้อมช่วยเหลือผู้อื่นเสมอ'
+        ],
+        growth: [
+          'หันกลับมาดูแลความต้องการและเวลาพักผ่อนของตัวเองบ้าง',
+          'ฝึกตัดสินใจอย่างเป็นกลางแม้ในเรื่องที่กระทบความรู้สึก',
+          'ยอมรับว่าเราไม่สามารถทำให้ทุกคนพอใจได้ตลอดเวลา'
+        ],
+        interests: ['การสอน ติวหนังสือให้เพื่อน', 'กิจกรรมจิตอาสาและค่ายเยาวชน', 'การพูดสร้างแรงบันดาลใจและพิธีกร', 'การทำงานเป็นทีม'],
+        environment: 'สภาพแวดล้อมที่เป็นมิตร มีการร่วมมือกันอย่างอบอุ่น และได้เห็นผลลัพธ์จากการช่วยเหลือผู้อื่นอย่างชัดเจน',
+        skills: ['การสื่อสารและการพูดในที่สาธารณะ', 'การประสานงานทีม', 'การโค้ชและให้กำลังใจ', 'การจัดกิจกรรม'],
+      },
+      ENFP: {
+        code: 'ENFP',
+        group: 'NF',
+        enTitle: 'The Campaigner',
+        thTitle: 'ผู้มองโลกในแง่ดีและนักสร้างสรรค์',
+        shortDesc: 'นักสำรวจผู้ร่าเริงที่เต็มไปด้วยความฝัน พลังบวก ความคิดสร้างสรรค์ และมิตรภาพที่อบอุ่น',
+        description: 'คุณเป็นเหมือนแสงแดดที่ทำให้คนรอบตัวยิ้มได้เสมอ คุณรักอิสระ ชอบค้นหาแรงบันดาลใจใหม่ ๆ และมองเห็นความเชื่อมโยงที่สนุกสนานในทุกสิ่งรอบตัว คุณเข้ากับคนง่ายและชอบชวนเพื่อน ๆ มาร่วมสร้างโปรเจกต์สนุก ๆ ด้วยกัน',
+        strengths: [
+          'ร่าเริง มีพลังบวก และสร้างบรรยากาศสนุกสนานได้ดี',
+          'ความคิดสร้างสรรค์สูง ชอบคิดไอเดียแปลกใหม่',
+          'เข้ากับผู้คนหลากหลายได้ง่ายและจริงใจ',
+          'ปรับตัวเก่งและมองเห็นโอกาสในทุกสถานการณ์'
+        ],
+        growth: [
+          'ฝึกจัดลำดับความสำคัญและทำสิ่งหนึ่งให้จบก่อนเริ่มสิ่งใหม่',
+          'ฝึกความสม่ำเสมอในกิจวัตรประจำวัน',
+          'ให้เวลาตัวเองได้อยู่เงียบ ๆ เพื่อทบทวนความคิดบ้าง'
+        ],
+        interests: ['การทำคอนเทนต์ วิดีโอ และโซเชียลมีเดีย', 'ศิลปะ ดนตรี และการแสดง', 'การท่องเที่ยวและเรียนรู้วัฒนธรรมใหม่', 'กิจกรรมกลุ่มกับเพื่อน ๆ'],
+        environment: 'พื้นที่ที่สดใส มีสีสัน เปิดอิสระให้ได้ทดลองไอเดียใหม่ ๆ และได้ทำงานร่วมกับเพื่อนที่กระตือรือร้น',
+        skills: ['การสร้างสรรค์คอนเทนต์', 'การสื่อสารและสร้างสัมพันธ์', 'การระดมสมอง', 'การเล่าเรื่องให้น่าสนใจ']
+      },
+      ISTJ: {
+        code: 'ISTJ',
+        group: 'SJ',
+        enTitle: 'The Logistician',
+        thTitle: 'นักจัดระบบผู้มีระเบียบ',
+        shortDesc: 'ผู้พิทักษ์ความถูกต้องที่รอบคอบ ซื่อสัตย์ มีวินัย และพึ่งพาได้ในทุกสถานการณ์',
+        description: 'คุณเป็นคนจริงจัง มีความรับผิดชอบสูง และทำงานอย่างเป็นขั้นเป็นตอน เมื่อคุณรับปากว่าจะทำอะไร ทุกคนมั่นใจได้เลยว่างานนั้นจะเสร็จสมบูรณ์และถูกต้องตามกติกา คุณชอบความชัดเจนและข้อมูลที่ตรวจสอบได้จริง',
+        strengths: [
+          'มีความรับผิดชอบสูง ตรงต่อเวลา และพึ่งพาได้เสมอ',
+          'รอบคอบ ใส่ใจรายละเอียด ไม่พลาดจุดสำคัญ',
+          'จัดระเบียบข้อมูลและวางแผนการทำงานได้เป็นระบบ',
+          'สงบนิ่ง มีสติ และยึดมั่นในความถูกต้อง'
+        ],
+        growth: [
+          'เปิดใจลองวิธีการใหม่ ๆ นอกเหนือจากวิธีที่คุ้นเคย',
+          'ผ่อนคลายและไม่เข้มงวดกับตัวเองหรือคนอื่นจนเกินไป',
+          'ฝึกสื่อสารความรู้สึกชื่นชมให้คนรอบข้างรับรู้มากขึ้น'
+        ],
+        interests: ['การจัดตารางและวางแผน', 'คณิตศาสตร์ บัญชี และข้อมูล', 'การสะสมหรือจัดหมวดหมู่สิ่งของ', 'เกมวางแผนหรือปริศนาตัวเลข'],
+        environment: 'พื้นที่ที่เงียบสงบ เป็นระเบียบ มีกติกาและขั้นตอนการทำงานที่ชัดเจน และให้คุณค่ากับความตั้งใจจริง',
+        skills: ['การจัดการและวางระบบ', 'ความแม่นยำและตรวจสอบรายละเอียด', 'การบริหารเวลา', 'การวิเคราะห์ข้อเท็จจริง']
+      },
+      ISFJ: {
+        code: 'ISFJ',
+        group: 'SJ',
+        enTitle: 'The Defender',
+        thTitle: 'ผู้ดูแลและอยู่เคียงข้าง',
+        shortDesc: 'ผู้พิทักษ์ที่อบอุ่น ใจดี จดจำรายละเอียดของคนรอบข้างเก่ง และพร้อมช่วยเหลืออย่างเงียบ ๆ',
+        description: 'คุณเป็นคนสุภาพ อ่อนโยน และใส่ใจความสุขของคนรอบข้างเสมอ คุณมักจำได้ว่าเพื่อนชอบอะไรหรือไม่ชอบอะไร และคอยดูแลช่วยเหลือสิ่งเล็ก ๆ น้อย ๆ ด้วยความเต็มใจโดยไม่หวังสิ่งตอบแทน',
+        strengths: [
+          'เอาใจใส่และดูแลความรู้สึกของคนรอบข้างได้ดีเยี่ยม',
+          'ขยัน อดทน และมีความรับผิดชอบต่องานที่ได้รับมอบหมาย',
+          'จดจำรายละเอียดสำคัญและปฏิบัติงานได้อย่างประณีต',
+          'สร้างความอบอุ่นและความปลอดภัยใจให้กับกลุ่มเพื่อน'
+        ],
+        growth: [
+          'กล้าบอกความต้องการของตัวเองเมื่อรู้สึกเหนื่อยหรือลำบากใจ',
+          'เปิดรับการเปลี่ยนแปลงใหม่ ๆ ด้วยความมั่นใจมากขึ้น',
+          'ภูมิใจในคุณค่าของตัวเองและกล้ารับคำชมจากผู้อื่น'
+        ],
+        interests: ['การทำอาหารและเบเกอรี่', 'งานฝีมือ DIY และตกแต่งสมุด', 'การดูแลสัตว์เลี้ยงและปลูกต้นไม้', 'กิจกรรมช่วยเหลือเพื่อนและครอบครัว'],
+        environment: 'บรรยากาศที่อบอุ่น เป็นมิตร มีความร่วมมือที่ดี และมีหน้าที่รับผิดชอบที่ชัดเจน',
+        skills: ['การดูแลเอาใจใส่ผู้อื่น', 'การทำงานอย่างละเอียดประณีต', 'การประสานงานสนับสนุนทีม', 'ความอดทนและสม่ำเสมอ']
+      },
+      ESTJ: {
+        code: 'ESTJ',
+        group: 'SJ',
+        enTitle: 'The Executive',
+        thTitle: 'ผู้บริหารผู้มีประสิทธิภาพ',
+        shortDesc: 'นักจัดการมือโปรที่ขยันขันแข็ง ตรงไปตรงมา และทำให้ทุกอย่างดำเนินไปอย่างมีระเบียบ',
+        description: 'คุณเป็นคนกระตือรือร้น ชอบลงมือทำให้เกิดผลลัพธ์จริง และมีทักษะในการจัดระเบียบงานกลุ่มให้เดินหน้าไปได้อย่างราบรื่น คุณเคารพกติกา รักความยุติธรรม และพร้อมรับหน้าที่ดูแลความเรียบร้อยของส่วนรวม',
+        strengths: [
+          'จัดระเบียบงานและแบ่งหน้าที่ในทีมได้อย่างมีประสิทธิภาพ',
+          'กล้าตัดสินใจ รวดเร็ว และตรงไปตรงมา',
+          'มีความรับผิดชอบสูงและรักษาคำพูดเสมอ',
+          'กระตือรือร้นในการลงมือทำให้เป้าหมายสำเร็จ'
+        ],
+        growth: [
+          'รับฟังมุมมองและเหตุผลเบื้องหลังของเพื่อนก่อนตัดสินใจ',
+          'ใช้น้ำเสียงที่นุ่มนวลขึ้นเวลาแนะนำหรือตักเตือนผู้อื่น',
+          'เปิดใจยอมรับวิธีทำงานที่ยืดหยุ่นแตกต่างจากแบบแผนเดิม'
+        ],
+        interests: ['การเป็นหัวหน้าห้องหรือกรรมการนักเรียน', 'กีฬาประเภททีมและการแข่งขัน', 'การวางแผนจัดงานโรงเรียน', 'การบริหารจัดการและธุรกิจ'],
+        environment: 'สภาพแวดล้อมที่มีโครงสร้างชัดเจน มีเป้าหมายร่วมกัน และวัดผลจากความสำเร็จที่เป็นรูปธรรม',
+        skills: ['การบริหารจัดการ', 'ความเป็นผู้นำเชิงปฏิบัติ', 'การจัดลำดับงาน', 'การตัดสินใจอย่างเด็ดขาด']
+      },
+      ESFJ: {
+        code: 'ESFJ',
+        group: 'SJ',
+        enTitle: 'The Consul',
+        thTitle: 'ผู้ดูแลใส่ใจผู้อื่น',
+        shortDesc: 'เพื่อนแสนอบอุ่นที่เป็นมิตรกับทุกคน ชอบสร้างรอยยิ้ม และทำให้กลุ่มรวมตัวกันได้อย่างมีความสุข',
+        description: 'คุณเป็นคนร่าเริง มีน้ำใจ และใส่ใจความรู้สึกของทุกคนในกลุ่ม คุณชอบเห็นเพื่อน ๆ เข้ากันได้ดีและมีความสุข เวลาที่มีกิจกรรมหรืองานรวมกลุ่ม คุณมักเป็นคนคอยดูแลประสานงานให้ทุกคนรู้สึกว่าตัวเองเป็นส่วนหนึ่งของทีม',
+        strengths: [
+          'มนุษยสัมพันธ์ดีเยี่ยม สร้างบรรยากาศที่อบอุ่นเป็นกันเอง',
+          'ใส่ใจดูแลความต้องการของเพื่อน ๆ ได้อย่างทั่วถึง',
+          'ร่วมมือกับผู้อื่นได้ดีและมีความรับผิดชอบสูง',
+          'สื่อสารชัดเจนและจดจำรายละเอียดของคนรอบข้างเก่ง'
+        ],
+        growth: [
+          'ฝึกตัดสินใจจากความต้องการของตัวเองโดยไม่กังวลสายตาคนอื่นมากเกินไป',
+          'รับมือกับความเห็นต่างได้อย่างสบายใจขึ้น',
+          'ให้เวลาตัวเองได้พักผ่อนจากการดูแลคนอื่นบ้าง'
+        ],
+        interests: ['การจัดปาร์ตี้และกิจกรรมโรงเรียน', 'การทำอาหารและแบ่งปันขนม', 'การแสดง ดนตรี และกิจกรรมชมรม', 'การพูดคุยแลกเปลี่ยนเรื่องราวกับเพื่อน'],
+        environment: 'พื้นที่ที่เต็มไปด้วยมิตรภาพ การทำงานร่วมกันเป็นทีม และมีการสื่อสารที่เปิดเผยเป็นกันเอง',
+        skills: ['มนุษยสัมพันธ์และการประสานงาน', 'การดูแลบริการผู้อื่น', 'การทำงานเป็นทีม', 'การจัดกิจกรรม']
+      },
+      ISTP: {
+        code: 'ISTP',
+        group: 'SP',
+        enTitle: 'The Virtuoso',
+        thTitle: 'นักสำรวจผู้เชี่ยวชาญ',
+        shortDesc: 'นักลงมือทำที่ใจเย็น ช่างสังเกต ชอบแกะประกอบทดลอง และแก้ปัญหาเฉพาะหน้าได้อย่างคล่องแคล่ว',
+        description: 'คุณเป็นคนนิ่ง ๆ แต่เฉียบคม ชอบเรียนรู้จากการได้สัมผัสและลงมือทำจริงมากกว่าการนั่งฟังทฤษฎียาว ๆ คุณเก่งเรื่องการสังเกตกลไกการทำงานของสิ่งต่าง ๆ และมักรับมือกับสถานการณ์ฉุกเฉินได้อย่างใจเย็น',
+        strengths: [
+          'ใจเย็น มีสติ และแก้ปัญหาเฉพาะหน้าได้อย่างยอดเยี่ยม',
+          'เรียนรู้ทักษะเชิงปฏิบัติและการใช้อุปกรณ์เครื่องมือได้เร็ว',
+          'สังเกตกลไกและเหตุผลของสิ่งรอบตัวได้อย่างแม่นยำ',
+          'ยืดหยุ่น ปรับตัวเก่ง ไม่ยึดติดกับกรอบที่ยุ่งยาก'
+        ],
+        growth: [
+          'ฝึกวางแผนล่วงหน้าสำหรับโปรเจกต์ระยะยาว',
+          'สื่อสารความคิดและความรู้สึกให้คนใกล้ชิดเข้าใจมากขึ้น',
+          'อดทนกับขั้นตอนที่เป็นระเบียบแบบแผนที่จำเป็น'
+        ],
+        interests: ['การประกอบหุ่นยนต์ โมเดล และงานช่าง', 'กีฬาผาดโผนหรือกีฬาที่ต้องใช้ทักษะ', 'เกมแนวแอ็กชันหรือวางแผนการเอาตัวรอด', 'คอมพิวเตอร์และอุปกรณ์ไอที'],
+        environment: 'พื้นที่ที่ให้อิสระในการลงมือทดลองปฏิบัติจริง ไม่ต้องนั่งอยู่กับที่ตลอดทั้งวัน และเน้นผลลัพธ์ที่จับต้องได้',
+        skills: ['การแก้ปัญหาเชิงปฏิบัติ', 'ทักษะทางเทคนิคและเครื่องมือ', 'การควบคุมสติในสถานการณ์เฉพาะหน้า', 'การสังเกตวิเคราะห์']
+      },
+      ISFP: {
+        code: 'ISFP',
+        group: 'SP',
+        enTitle: 'The Adventurer',
+        thTitle: 'นักสร้างสรรค์ผู้รักอิสระ',
+        shortDesc: 'ศิลปินผู้มีหัวใจอ่อนโยน รักความสวยงาม ธรรมชาติ และใช้ชีวิตอย่างเป็นตัวของตัวเอง',
+        description: 'คุณเป็นคนสุภาพ อ่อนโยน และมีเซนส์ด้านศิลปะและความสวยงามที่โดดเด่น คุณชอบสัมผัสประสบการณ์ตรงในปัจจุบัน ไม่ชอบบังคับใครและไม่ชอบถูกบังคับ มักแสดงความรักและความรู้สึกผ่านการกระทำ งานศิลปะ หรือรสนิยมเฉพาะตัว',
+        strengths: [
+          'มีรสนิยมทางศิลปะ ความสวยงาม และความคิดสร้างสรรค์สูง',
+          'อ่อนโยน เปิดใจกว้าง และยอมรับตัวตนของผู้อื่น',
+          'ช่างสังเกตรายละเอียดรอบตัวและอยู่กับปัจจุบันได้ดี',
+          'ปรับตัวเก่งและมีความจริงใจในแบบของตัวเอง'
+        ],
+        growth: [
+          'ฝึกวางแผนระยะยาวและจัดตารางงานให้ชัดเจนขึ้น',
+          'กล้าแสดงความคิดเห็นและนำเสนอผลงานของตัวเองอย่างมั่นใจ',
+          'เผชิญหน้ากับปัญหาที่ต้องตัดสินใจโดยไม่หลีกเลี่ยง'
+        ],
+        interests: ['การวาดภาพ ถ่ายภาพ และแฟชั่น', 'ดนตรี การเต้น และงานศิลปะ', 'ธรรมชาติ การเดินป่า และสัตว์เลี้ยง', 'การตกแต่งพื้นที่และงานดีไซน์'],
+        environment: 'บรรยากาศที่ผ่อนคลาย สวยงาม มีอิสระในการสร้างสรรค์ผลงาน และเคารพพื้นที่ส่วนตัวของกันและกัน',
+        skills: ['การออกแบบและความสวยงาม', 'การสังเกตและการรับรู้ทางประสาทสัมผัส', 'การสร้างสรรค์งานศิลปะ', 'ความยืดหยุ่นและเข้าอกเข้าใจ']
+      },
+      ESTP: {
+        code: 'ESTP',
+        group: 'SP',
+        enTitle: 'The Entrepreneur',
+        thTitle: 'นักดำเนินการผู้กล้า',
+        shortDesc: 'นักผจญภัยผู้เปี่ยมพลัง กล้าคิดกล้าทำ สนุกกับความท้าทาย และรับมือทุกสถานการณ์ได้ทันที',
+        description: 'คุณเป็นคนกระฉับกระเฉง ช่างสังเกต และพร้อมพุ่งเข้าหาประสบการณ์ใหม่ ๆ เสมอ คุณเรียนรู้ได้เร็วที่สุดเมื่อได้ลงสนามจริง มีไหวพริบดีเยี่ยมในการเจรจาและแก้ปัญหาเฉพาะหน้า ทำให้เพื่อน ๆ รู้สึกสนุกและตื่นตัวเมื่ออยู่ใกล้คุณ',
+        strengths: [
+          'กล้าลงมือทำ รวดเร็ว และมีพลังในการขับเคลื่อนสูง',
+          'ไหวพริบดีเยี่ยม แก้สถานการณ์เฉพาะหน้าได้เก่งมาก',
+          'ช่างสังเกตผู้คนและสิ่งรอบตัวได้อย่างแม่นยำ',
+          'สื่อสารสนุก มีเสน่ห์ และสร้างสีสันให้กลุ่มได้เสมอ'
+        ],
+        growth: [
+          'คิดทบทวนผลกระทบระยะยาวก่อนตัดสินใจเรื่องสำคัญ',
+          'ฝึกความอดทนกับงานที่ต้องใช้เวลาและความละเอียด',
+          'รับฟังความรู้สึกของเพื่อนที่อาจอ่อนไหวกว่าเรา'
+        ],
+        interests: ['กีฬาและการแข่งขันท้าทาย', 'การทำธุรกิจเล็ก ๆ หรือขายของออนไลน์', 'การท่องเที่ยวผจญภัยและกิจกรรมกลางแจ้ง', 'การแสดงและเกมการแข่งขัน'],
+        environment: 'พื้นที่ที่เคลื่อนไหวรวดเร็ว มีกิจกรรมหลากหลาย ได้พบปะผู้คน และเห็นผลลัพธ์จากการลงมือทำทันที',
+        skills: ['การแก้ปัญหาเฉพาะหน้า', 'การเจรจาต่อรองและโน้มน้าวใจ', 'การกล้าตัดสินใจลงมือทำ', 'การสังเกตการณ์อย่างฉับไว']
+      },
+      ESFP: {
+        code: 'ESFP',
+        group: 'SP',
+        enTitle: 'The Entertainer',
+        thTitle: 'ผู้สร้างความสุข',
+        shortDesc: 'ดาวเด่นผู้สดใส ร่าเริง รักเสียงหัวเราะ และแบ่งปันความสุขให้ทุกคนรอบตัวเสมอ',
+        description: 'คุณเป็นคนมีชีวิตชีวา อบอุ่น และเต็มไปด้วยอารมณ์ขัน คุณรักการอยู่ร่วมกับผู้คน ชอบแบ่งปันช่วงเวลาดี ๆ และทำให้กิจกรรมธรรมดากลายเป็นความทรงจำที่สนุกสนาน คุณมีพรสวรรค์ในการสร้างรอยยิ้มและทำให้ทุกคนรู้สึกเป็นกันเอง',
+        strengths: [
+          'ร่าเริง สดใส และสร้างเสียงหัวเราะให้คนรอบข้างได้เสมอ',
+          'เข้ากับคนง่าย อบอุ่น และเปิดใจรับสิ่งใหม่ ๆ',
+          'มีเซนส์ด้านการแสดงออก ศิลปะ และความบันเทิง',
+          'ปรับตัวเข้ากับสถานการณ์ต่าง ๆ ได้อย่างเป็นธรรมชาติ'
+        ],
+        growth: [
+          'ฝึกวางแผนการเรียนและการทำงานล่วงหน้าอย่างสม่ำเสมอ',
+          'โฟกัสกับงานสำคัญให้เสร็จก่อนออกไปสนุกกับกิจกรรมอื่น',
+          'รับฟังคำแนะนำเชิงสร้างสรรค์โดยไม่รู้สึกท้อใจง่าย'
+        ],
+        interests: ['การแสดง ร้องเพลง เต้น และดนตรี', 'การทำคลิปวิดีโอและโซเชียลมีเดีย', 'แฟชั่น ความงาม และการจัดงานเลี้ยง', 'กิจกรรมอาสาและพบปะผู้คน'],
+        environment: 'บรรยากาศที่สดใส เป็นกันเอง มีการพูดคุยแลกเปลี่ยนกันตลอดเวลา และเปิดโอกาสให้ได้แสดงออกอย่างสร้างสรรค์',
+        skills: ['การแสดงออกและการสื่อสาร', 'การสร้างบรรยากาศและความสุข', 'การทำงานร่วมกับผู้คน', 'ความคิดสร้างสรรค์เชิงบันเทิง']
+      }
+    };
+
+    // =========================================================================
+    // 5. 40 TEEN & KID-FRIENDLY MBTI QUESTIONS (10 PER DIMENSION)
+    // =========================================================================
+    const QUIZ_QUESTIONS = [
+      // --- DIMENSION 1: E / I (10 ข้อ) ---
+      { id: 1, dim: 'EI', target: 'E', text: 'เวลาได้ไปร่วมกิจกรรมที่มีเพื่อนเยอะ ๆ ฉันรู้สึกสนุกและมีพลังมากขึ้น' },
+      { id: 2, dim: 'EI', target: 'I', text: 'หลังจากอยู่กับคนหมู่มากนาน ๆ ฉันต้องการเวลาอยู่เงียบ ๆ คนเดียวเพื่อชาร์จพลัง' },
+      { id: 3, dim: 'EI', target: 'E', text: 'เมื่อเจอเพื่อนใหม่ ฉันมักเป็นฝ่ายชวนคุยก่อนได้อย่างสบาย ๆ' },
+      { id: 4, dim: 'EI', target: 'I', text: 'ฉันชอบมีเพื่อนสนิทไม่กี่คนที่เข้าใจกันลึกซึ้ง มากกว่าการรู้จักคนเยอะ ๆ' },
+      { id: 5, dim: 'EI', target: 'E', text: 'เวลาคิดไอเดียอะไรออก ฉันชอบเล่าให้เพื่อนหรือครอบครัวฟังทันที' },
+      { id: 6, dim: 'EI', target: 'I', text: 'ก่อนจะตอบคำถามหรือแสดงความคิดเห็น ฉันชอบคิดทบทวนในใจให้แน่ใจก่อน' },
+      { id: 7, dim: 'EI', target: 'E', text: 'การทำงานกลุ่มที่ทุกคนได้คุยแลกเปลี่ยนกัน ทำให้ฉันคิดงานออกได้ดีกว่าทำคนเดียว' },
+      { id: 8, dim: 'EI', target: 'I', text: 'วันหยุดในฝันของฉันคือการได้อ่านหนังสือ ดูหนัง หรือทำงานอดิเรกเงียบ ๆ ที่บ้าน' },
+      { id: 9, dim: 'EI', target: 'E', text: 'ฉันรู้สึกตื่นเต้นและสนุกเวลาได้เป็นจุดสนใจหรือได้พรีเซนต์หน้าชั้นเรียน' },
+      { id: 10, dim: 'EI', target: 'I', text: 'ฉันชอบพิมพ์แชตหรือเขียนข้อความมากกว่าการโทรคุยเสียงนาน ๆ' },
+
+      // --- DIMENSION 2: S / N (10 ข้อ) ---
+      { id: 11, dim: 'SN', target: 'S', text: 'เวลาเรียนรู้เรื่องใหม่ ฉันชอบตัวอย่างจริงและขั้นตอนที่ทำตามได้ทันที' },
+      { id: 12, dim: 'SN', target: 'N', text: 'ฉันชอบจินตนาการถึงเรื่องราวในอนาคตหรือโลกแฟนตาซีที่ยังไม่มีอยู่จริง' },
+      { id: 13, dim: 'SN', target: 'S', text: 'ฉันเป็นคนช่างสังเกตสิ่งรอบตัว และจดจำรายละเอียดเล็ก ๆ น้อย ๆ ได้แม่นยำ' },
+      { id: 14, dim: 'SN', target: 'N', text: 'ฉันชอบตั้งคำถามว่า "จะเกิดอะไรขึ้นถ้า..." และชอบคิดไอเดียแปลกใหม่ไม่ซ้ำใคร' },
+      { id: 15, dim: 'SN', target: 'S', text: 'ฉันเชื่อถือข้อมูลที่พิสูจน์ได้จริงมากกว่าการคาดเดาหรือลางสังหรณ์' },
+      { id: 16, dim: 'SN', target: 'N', text: 'เวลาฟังนิทานหรือดูหนัง ฉันชอบตีความความหมายที่ซ่อนอยู่เบื้องหลังเรื่องราว' },
+      { id: 17, dim: 'SN', target: 'S', text: 'เวลาประกอบของเล่นหรือทำอาหาร ฉันชอบทำตามคู่มือทีละขั้นอย่างถูกต้อง' },
+      { id: 18, dim: 'SN', target: 'N', text: 'ฉันมักเห็นภาพรวมและไอเดียใหญ่ ๆ ก่อนที่จะลงไปดูรายละเอียดปลีกย่อย' },
+      { id: 19, dim: 'SN', target: 'S', text: 'ฉันชอบพูดคุยเรื่องสิ่งที่เกิดขึ้นจริงในชีวิตประจำวันมากกว่าเรื่องทฤษฎีนามธรรม' },
+      { id: 20, dim: 'SN', target: 'N', text: 'สมองของฉันมักเชื่อมโยงเรื่องหนึ่งไปสู่อีกเรื่องหนึ่งได้ตลอดเวลา' },
+
+      // --- DIMENSION 3: T / F (10 ข้อ) ---
+      { id: 21, dim: 'TF', target: 'T', text: 'เวลาตัดสินใจเรื่องสำคัญ ฉันใช้เหตุผลและข้อเท็จจริงมากกว่าความรู้สึก' },
+      { id: 22, dim: 'TF', target: 'F', text: 'เวลาเพื่อนมีเรื่องไม่สบายใจ ฉันมักเข้าใจและรู้สึกอินไปกับความรู้สึกของเพื่อนด้วย' },
+      { id: 23, dim: 'TF', target: 'T', text: 'ฉันชอบการตัดสินที่ยุติธรรมและตรงไปตรงมาตามกติกา แม้บางครั้งอาจดูจริงจังไปบ้าง' },
+      { id: 24, dim: 'TF', target: 'F', text: 'ก่อนจะพูดอะไรออกไป ฉันมักนึกถึงใจคนฟังก่อนเสมอว่าเขาจะรู้สึกอย่างไร' },
+      { id: 25, dim: 'TF', target: 'T', text: 'เวลาเจอปัญหา ฉันชอบวิเคราะห์หาสาเหตุและวิธีแก้ไขทันทีมากกว่าการปลอบใจกันก่อน' },
+      { id: 26, dim: 'TF', target: 'F', text: 'บรรยากาศที่ทุกคนรักใคร่สามัคคีกันในกลุ่ม สำคัญสำหรับฉันมากกว่าการเอาชนะ' },
+      { id: 27, dim: 'TF', target: 'T', text: 'ฉันชอบคำชมที่บอกถึงความสามารถและผลงานของฉัน มากกว่าคำชมทั่วไป' },
+      { id: 28, dim: 'TF', target: 'F', text: 'ฉันรู้สึกมีความสุขมากเมื่อได้ช่วยเหลือหรือเห็นคนรอบข้างยิ้มได้เพราะฉัน' },
+      { id: 29, dim: 'TF', target: 'T', text: 'ฉันสามารถแยกแยะเหตุผลออกจากความชอบส่วนตัวได้ง่ายเวลาต้องเลือกสิ่งที่ดีที่สุด' },
+      { id: 30, dim: 'TF', target: 'F', text: 'เวลาดูหนังเศร้าหรือเห็นสัตว์ถูกทอดทิ้ง ฉันมักรู้สึกสะเทือนใจได้ง่าย' },
+
+      // --- DIMENSION 4: J / P (10 ข้อ) ---
+      { id: 31, dim: 'JP', target: 'J', text: 'ฉันชอบวางแผนและทำรายการสิ่งที่ต้องทำ (To-Do List) ล่วงหน้าเสมอ' },
+      { id: 32, dim: 'JP', target: 'P', text: 'ฉันชอบปล่อยให้ทุกอย่างเป็นไปตามธรรมชาติ ไม่ชอบวางตารางเวลาที่เป๊ะเกินไป' },
+      { id: 33, dim: 'JP', target: 'J', text: 'ฉันชอบทำการบ้านหรือโปรเจกต์ให้เสร็จก่อนกำหนด จะได้สบายใจไม่เร่งรีบ' },
+      { id: 34, dim: 'JP', target: 'P', text: 'เวลาใกล้ถึงกำหนดส่งงาน ฉันมักจะมีพลังและไอเดียแล่นออกมาได้ดีเป็นพิเศษ' },
+      { id: 35, dim: 'JP', target: 'J', text: 'โต๊ะเรียนหรือกระเป๋าของฉันมักจัดเก็บของเข้าที่อย่างเป็นระเบียบหาเจอง่าย' },
+      { id: 36, dim: 'JP', target: 'P', text: 'เมื่อแผนการที่วางไว้เปลี่ยนไปกะทันหัน ฉันปรับตัวได้สบาย ๆ และสนุกกับสิ่งใหม่' },
+      { id: 37, dim: 'JP', target: 'J', text: 'ฉันชอบตัดสินใจเลือกให้จบชัดเจน มากกว่าการเปิดตัวเลือกค้างไว้นาน ๆ' },
+      { id: 38, dim: 'JP', target: 'P', text: 'ฉันชอบเปิดโอกาสให้ตัวเองได้ลองทำหลาย ๆ อย่างไปพร้อมกันตามความสนใจในตอนนั้น' },
+      { id: 39, dim: 'JP', target: 'J', text: 'เวลาไปเที่ยว ฉันชอบรู้กำหนดการคร่าว ๆ ว่าจะไปที่ไหนและทำอะไรบ้าง' },
+      { id: 40, dim: 'JP', target: 'P', text: 'เวลาไปเที่ยว ฉันชอบเดินสำรวจไปเรื่อย ๆ เจออะไรน่าสนใจก็แวะได้เลยโดยไม่ต้องมีแผน' },
+    ];
+
+    const LIKERT_OPTIONS = [
+      { value: 5, label: 'เห็นด้วยอย่างยิ่ง', sub: 'ตรงกับตัวฉันมากที่สุด', sizeClass: 'w-12 h-12 sm:w-14 sm:h-14', color: 'border-[#8B6CD9] bg-[#E9DFFD] text-[#5B3EA8]' },
+      { value: 4, label: 'เห็นด้วย', sub: 'ค่อนข้างตรงกับฉัน', sizeClass: 'w-10 h-10 sm:w-12 sm:h-12', color: 'border-[#A589EB] bg-[#F3EDFF] text-[#6A4BB8]' },
+      { value: 3, label: 'ไม่แน่ใจ', sub: 'เฉย ๆ หรือแล้วแต่สถานการณ์', sizeClass: 'w-9 h-9 sm:w-10 sm:h-10', color: 'border-[#CBD5E1] bg-[#F8FAFC] text-[#64748B]' },
+      { value: 2, label: 'ไม่เห็นด้วย', sub: 'ไม่ค่อยตรงกับฉัน', sizeClass: 'w-10 h-10 sm:w-12 sm:h-12', color: 'border-[#64B1EB] bg-[#EBF5FF] text-[#23689B]' },
+      { value: 1, label: 'ไม่เห็นด้วยอย่างยิ่ง', sub: 'ไม่ตรงกับตัวฉันเลย', sizeClass: 'w-12 h-12 sm:w-14 sm:h-14', color: 'border-[#3B8AC4] bg-[#DCEEFF] text-[#1C5580]' },
+    ];
+
+    // =========================================================================
+    // 6. CAREER FINDER DATABASE (5-6 CAREERS PER MBTI TYPE = 81 CAREERS)
+    // =========================================================================
+    const CAREER_CATEGORIES = [
+      { id: 'ALL', label: 'ทั้งหมด', icon: 'Sparkles' },
+      { id: 'ศิลปะและการออกแบบ', label: 'ศิลปะและการออกแบบ', icon: 'Palette' },
+      { id: 'วิทยาศาสตร์และเทคโนโลยี', label: 'วิทยาศาสตร์และเทคโนโลยี', icon: 'Cpu' },
+      { id: 'ธุรกิจและการจัดการ', label: 'ธุรกิจและการจัดการ', icon: 'Briefcase' },
+      { id: 'การศึกษา', label: 'การศึกษา', icon: 'GraduationCap' },
+      { id: 'สุขภาพและสังคม', label: 'สุขภาพและสังคม', icon: 'HeartHandshake' },
+      { id: 'สื่อสารและสร้างสรรค์', label: 'สื่อสารและสร้างสรรค์', icon: 'Megaphone' },
+    ];
+
+    const CAREERS_DATA = [
+      // INTJ
+      { id: 'intj-1', mbti: ['INTJ', 'INTP'], title: 'นักวิเคราะห์ข้อมูล (Data Analyst)', category: 'วิทยาศาสตร์และเทคโนโลยี', icon: 'BarChart3',
+        desc: 'รวบรวมและวิเคราะห์ข้อมูลจำนวนมากเพื่อค้นหาแนวโน้มและช่วยวางแผนการตัดสินใจสำคัญ',
+        reason: 'เหมาะกับ INTJ ที่ชอบมองเห็นรูปแบบซ่อนอยู่ในข้อมูลและใช้ตรรกะวางกลยุทธ์ระยะยาว',
+        skills: ['การคิดวิเคราะห์', 'การตั้งคำถามกับข้อมูล', 'การเล่าเรื่องด้วยกราฟ'],
+        subjects: ['คณิตศาสตร์', 'สถิติ', 'คอมพิวเตอร์และวิทยาการคำนวณ'] },
+      { id: 'intj-2', mbti: ['INTJ', 'ISTP'], title: 'วิศวกรซอฟต์แวร์ (Software Engineer)', category: 'วิทยาศาสตร์และเทคโนโลยี', icon: 'Code2',
+        desc: 'ออกแบบและเขียนโปรแกรมสร้างแอปพลิเคชัน เว็บไซต์ หรือระบบอัจฉริยะต่าง ๆ',
+        reason: 'เปิดโอกาสให้ได้ออกแบบโครงสร้างระบบที่ซับซ้อนและแก้โจทย์ด้วยความคิดสร้างสรรค์เชิงตรรกะ',
+        skills: ['การเขียนโค้ด', 'การออกแบบระบบ', 'การแก้ปัญหาเป็นขั้นตอน'],
+        subjects: ['วิทยาการคำนวณ', 'คณิตศาสตร์', 'ภาษาอังกฤษ'] },
+      { id: 'intj-3', mbti: ['INTJ', 'INTP'], title: 'นักวิจัยและพัฒนา (R&D Researcher)', category: 'วิทยาศาสตร์และเทคโนโลยี', icon: 'FlaskConical',
+        desc: 'ค้นคว้า ทดลอง และสร้างนวัตกรรมหรือความรู้ใหม่ ๆ เพื่อแก้ปัญหาในอนาคต',
+        reason: 'ตอบโจทย์ความอยากรู้อยากเห็นเชิงลึกและการทำงานอย่างมีสมาธิและอิสระ',
+        skills: ['การตั้งสมมติฐาน', 'การทดลองอย่างเป็นระบบ', 'การสืบค้นข้อมูล'],
+        subjects: ['วิทยาศาสตร์', 'ฟิสิกส์/เคมี/ชีววิทยา', 'คณิตศาสตร์'] },
+      { id: 'intj-4', mbti: ['INTJ', 'ENTJ'], title: 'นักวางแผนกลยุทธ์ (Strategic Planner)', category: 'ธุรกิจและการจัดการ', icon: 'Compass',
+        desc: 'วิเคราะห์แนวโน้มอนาคตและวางแผนเส้นทางเติบโตให้กับองค์กรหรือโครงการขนาดใหญ่',
+        reason: 'ใช้จุดแข็งด้านการมองการณ์ไกลและการจัดลำดับความสำคัญได้อย่างเต็มศักยภาพ',
+        skills: ['การมองภาพรวม', 'การวิเคราะห์ความเสี่ยง', 'การวางแผนระยะยาว'],
+        subjects: ['สังคมศึกษาและเศรษฐศาสตร์', 'คณิตศาสตร์', 'ภาษาอังกฤษ'] },
+      { id: 'intj-5', mbti: ['INTJ', 'ISFP'], title: 'สถาปนิก (Architect)', category: 'ศิลปะและการออกแบบ', icon: 'Building2',
+        desc: 'ออกแบบอาคารและพื้นที่ใช้สอยให้ทั้งสวยงาม ปลอดภัย และตอบโจทย์การใช้ชีวิต',
+        reason: 'ผสานจินตนาการเชิงโครงสร้างเข้ากับความแม่นยำในการวางแผนทุกตารางนิ้ว',
+        skills: ['การออกแบบ 3 มิติ', 'ความคิดสร้างสรรค์เชิงโครงสร้าง', 'ความละเอียดรอบคอบ'],
+        subjects: ['ศิลปะและการออกแบบ', 'คณิตศาสตร์และเรขาคณิต', 'ฟิสิกส์'] },
+
+      // INTP
+      { id: 'intp-1', mbti: ['INTP', 'INTJ'], title: 'นักพัฒนาปัญญาประดิษฐ์ (AI Specialist)', category: 'วิทยาศาสตร์และเทคโนโลยี', icon: 'BrainCircuit',
+        desc: 'ออกแบบโมเดล AI และระบบเรียนรู้ของเครื่องเพื่อให้คอมพิวเตอร์คิดและช่วยเหลือมนุษย์ได้',
+        reason: 'ท้าทายสมองด้วยทฤษฎีล้ำสมัยและการทดลองหาคำตอบใหม่ ๆ อยู่ตลอดเวลา',
+        skills: ['ตรรกะและอัลกอริทึม', 'การทดลองโมเดล', 'การเรียนรู้ด้วยตนเอง'],
+        subjects: ['คณิตศาสตร์', 'วิทยาการคำนวณ', 'ภาษาอังกฤษ'] },
+      { id: 'intp-2', mbti: ['INTP', 'ISTP'], title: 'นักออกแบบเกม (Game Designer)', category: 'สื่อสารและสร้างสรรค์', icon: 'Gamepad2',
+        desc: 'ออกแบบกติกา กลไกการเล่น ด่าน และโลกของเกมให้สนุกและสมดุล',
+        reason: 'ได้ปลดปล่อยจินตนาการสร้างระบบโลกใหม่พร้อมคำนวณสมดุลของกลไกเกม',
+        skills: ['การออกแบบกลไกเกม', 'การเล่าเรื่อง', 'การคิดวิเคราะห์ผู้เล่น'],
+        subjects: ['คอมพิวเตอร์', 'ศิลปะ', 'คณิตศาสตร์และการเขียน'] },
+      { id: 'intp-3', mbti: ['INTP'], title: 'นักดาราศาสตร์และฟิสิกส์ (Astrophysicist)', category: 'วิทยาศาสตร์และเทคโนโลยี', icon: 'Telescope',
+        desc: 'ศึกษาดวงดาว จักรวาล และกฎธรรมชาติพื้นฐานของเอกภพ',
+        reason: 'เหมาะกับผู้ที่ชอบตั้งคำถามใหญ่ ๆ เกี่ยวกับจักรวาลและค้นหาคำอธิบายทางทฤษฎี',
+        skills: ['การวิเคราะห์เชิงทฤษฎี', 'การสังเกตการณ์', 'การคำนวณขั้นสูง'],
+        subjects: ['ฟิสิกส์', 'ดาราศาสตร์', 'คณิตศาสตร์'] },
+      { id: 'intp-4', mbti: ['INTP', 'INFJ'], title: 'อาจารย์มหาวิทยาลัย / นักวิชาการ', category: 'การศึกษา', icon: 'BookOpen',
+        desc: 'ค้นคว้าองค์ความรู้เชิงลึก เขียนบทความวิชาการ และถ่ายทอดความรู้ให้นักศึกษา',
+        reason: 'เปิดอิสระให้ได้เจาะลึกเรื่องที่หลงใหลและแลกเปลี่ยนความคิดอย่างสร้างสรรค์',
+        skills: ['การวิจัยเชิงลึก', 'การอธิบายเรื่องยากให้ง่าย', 'การคิดวิพากษ์'],
+        subjects: ['วิชาเฉพาะทางที่สนใจ', 'ภาษาไทยและอังกฤษ', 'การวิจัย'] },
+      { id: 'intp-5', mbti: ['INTP', 'ISTJ'], title: 'นักวิเคราะห์ความปลอดภัยไซเบอร์ (Cybersecurity)', category: 'วิทยาศาสตร์และเทคโนโลยี', icon: 'ShieldCheck',
+        desc: 'ค้นหาช่องโหว่และวางระบบป้องกันข้อมูลสำคัญจากการโจมตีทางดิจิทัล',
+        reason: 'สนุกเหมือนการไขปริศนาหาจุดอ่อนของระบบและคิดวิธีป้องกันที่เหนือชั้น',
+        skills: ['การคิดเชิงระบบ', 'การสืบค้นและวิเคราะห์', 'ความช่างสังเกต'],
+        subjects: ['วิทยาการคำนวณ', 'เทคโนโลยีสารสนเทศ', 'ภาษาอังกฤษ'] },
+
+      // ENTJ
+      { id: 'entj-1', mbti: ['ENTJ', 'ESTP'], title: 'ผู้ประกอบการ / เจ้าของสตาร์ทอัพ (Entrepreneur)', category: 'ธุรกิจและการจัดการ', icon: 'Rocket',
+        desc: 'ก่อตั้งธุรกิจหรือสร้างนวัตกรรมใหม่ ๆ พร้อมนำทีมให้เติบโตสู่เป้าหมาย',
+        reason: 'เปิดเวทีให้ ENTJ ได้ใช้ภาวะผู้นำ การตัดสินใจเฉียบคม และการมองเห็นโอกาสทางธุรกิจ',
+        skills: ['ภาวะผู้นำ', 'การวางแผนธุรกิจ', 'การตัดสินใจและรับมือความท้าทาย'],
+        subjects: ['เศรษฐศาสตร์และธุรกิจ', 'คณิตศาสตร์', 'ภาษาอังกฤษ'] },
+      { id: 'entj-2', mbti: ['ENTJ', 'ESTJ'], title: 'ผู้จัดการโครงการ (Project Manager)', category: 'ธุรกิจและการจัดการ', icon: 'Kanban',
+        desc: 'วางแผน ควบคุมเวลา และประสานงานทุกฝ่ายให้โปรเจกต์สำเร็จตรงตามเป้าหมาย',
+        reason: 'ใช้ทักษะการจัดระเบียบทีมและมองภาพรวมได้อย่างมีประสิทธิภาพสูงสุด',
+        skills: ['การบริหารเวลาและทรัพยากร', 'การสื่อสารทีม', 'การแก้ปัญหาเฉพาะหน้า'],
+        subjects: ['การงานอาชีพ', 'คณิตศาสตร์', 'ภาษาไทยและอังกฤษ'] },
+      { id: 'entj-3', mbti: ['ENTJ', 'INTJ'], title: 'ที่ปรึกษาด้านการจัดการ (Management Consultant)', category: 'ธุรกิจและการจัดการ', icon: 'LineChart',
+        desc: 'วิเคราะห์ปัญหาขององค์กรต่าง ๆ และเสนอแนะกลยุทธ์เพื่อเพิ่มประสิทธิภาพการทำงาน',
+        reason: 'ได้เจอโจทย์ท้าทายใหม่ ๆ อยู่เสมอและใช้ตรรกะสร้างความเปลี่ยนแปลงที่ชัดเจน',
+        skills: ['การวิเคราะห์ปัญหาธุรกิจ', 'การนำเสนออย่างมืออาชีพ', 'การคิดเชิงกลยุทธ์'],
+        subjects: ['เศรษฐศาสตร์', 'คณิตศาสตร์', 'การสื่อสาร'] },
+      { id: 'entj-4', mbti: ['ENTJ', 'INFJ'], title: 'ทนายความ / นักกฎหมายธุรกิจ (Lawyer)', category: 'สุขภาพและสังคม', icon: 'Scale',
+        desc: 'ให้คำปรึกษาด้านกฎหมาย วิเคราะห์ข้อเท็จจริง และว่าความเพื่อรักษาความยุติธรรม',
+        reason: 'ใช้ทักษะการโต้แย้งอย่างมีเหตุผล ความมั่นใจ และความรอบคอบด้านกติกา',
+        skills: ['การวิเคราะห์ข้อกฎหมาย', 'การเจรจาและโต้วาที', 'การสื่อสารชัดเจน'],
+        subjects: ['สังคมศึกษาและหน้าที่พลเมือง', 'ภาษาไทย', 'ตรรกศาสตร์'] },
+      { id: 'entj-5', mbti: ['ENTJ', 'ENFJ'], title: 'ผู้อำนวยการฝ่ายการตลาด (Marketing Director)', category: 'สื่อสารและสร้างสรรค์', icon: 'Target',
+        desc: 'กำหนดทิศทางแบรนด์ วิเคราะห์ตลาด และนำทีมสร้างแคมเปญให้เข้าถึงผู้คน',
+        reason: 'ผสานการวางกลยุทธ์เข้ากับพลังในการผลักดันทีมสร้างสรรค์ให้ประสบความสำเร็จ',
+        skills: ['กลยุทธ์การตลาด', 'การวิเคราะห์พฤติกรรมผู้บริโภค', 'การนำทีม'],
+        subjects: ['สังคมศึกษา', 'ศิลปะและสื่อ', 'ภาษาอังกฤษ'] },
+
+      // ENTP
+      { id: 'entp-1', mbti: ['ENTP', 'ENFP'], title: 'ครีเอทีฟโฆษณา (Creative Director)', category: 'สื่อสารและสร้างสรรค์', icon: 'Lightbulb',
+        desc: 'คิดไอเดียแคมเปญ โฆษณา และเรื่องราวสุดสร้างสรรค์ที่ดึงดูดความสนใจของผู้คน',
+        reason: 'เปิดพื้นที่ให้สมองที่เต็มไปด้วยไอเดียนอกกรอบได้ปลดปล่อยอย่างไม่จำกัด',
+        skills: ['การคิดนอกกรอบ', 'การเล่าเรื่อง', 'การระดมสมอง'],
+        subjects: ['ศิลปะ', 'ภาษาไทยและวรรณศิลป์', 'นิเทศศาสตร์เบื้องต้น'] },
+      { id: 'entp-2', mbti: ['ENTP', 'INTP'], title: 'นักออกแบบประสบการณ์ผู้ใช้ (UX Designer)', category: 'ศิลปะและการออกแบบ', icon: 'Layout',
+        desc: 'ออกแบบหน้าตาและขั้นตอนการใช้งานแอปพลิเคชันให้เข้าใจง่ายและสนุกสำหรับผู้ใช้',
+        reason: 'ได้ตั้งคำถาม ทดลองไอเดียใหม่ ๆ และเข้าใจพฤติกรรมของผู้ใช้งานหลากหลายรูปแบบ',
+        skills: ['การออกแบบเชิงระบบ', 'ความเข้าใจผู้ใช้', 'การสร้างต้นแบบ (Prototype)'],
+        subjects: ['ศิลปะและการออกแบบ', 'คอมพิวเตอร์', 'จิตวิทยาเบื้องต้น'] },
+      { id: 'entp-3', mbti: ['ENTP', 'ENTJ'], title: 'นักพัฒนานวัตกรรม (Product Innovator)', category: 'ธุรกิจและการจัดการ', icon: 'Sparkles',
+        desc: 'คิดค้นสินค้า บริการ หรือฟีเจอร์ใหม่ ๆ ที่ตอบโจทย์การใช้ชีวิตในยุคสมัยใหม่',
+        reason: 'สนุกกับการเชื่อมโยงเทคโนโลยีเข้ากับไอเดียธุรกิจที่แหวกแนว',
+        skills: ['การคิดเชิงออกแบบ (Design Thinking)', 'การนำเสนอไอเดีย', 'การทดลองตลาด'],
+        subjects: ['วิทยาศาสตร์และเทคโนโลยี', 'การงานอาชีพ', 'ภาษาอังกฤษ'] },
+      { id: 'entp-4', mbti: ['ENTP', 'ESFP'], title: 'พิธีกรรายการ / นักจัดพอดแคสต์ (Host & Podcaster)', category: 'สื่อสารและสร้างสรรค์', icon: 'Mic',
+        desc: 'ดำเนินรายการ สัมภาษณ์แขกรับเชิญ และชวนผู้ฟังแลกเปลี่ยนมุมมองที่น่าสนใจ',
+        reason: 'ใช้ไหวพริบการพูด อารมณ์ขัน และความอยากรู้อยากเห็นได้อย่างเป็นธรรมชาติ',
+        skills: ['การตั้งคำถามชวนคิด', 'การพูดและไหวพริบ', 'การเล่าเรื่อง'],
+        subjects: ['ภาษาไทย', 'สังคมศึกษา', 'การสื่อสาร'] },
+      { id: 'entp-5', mbti: ['ENTP'], title: 'นักออกแบบนโยบายและสังคม (Social Innovator)', category: 'สุขภาพและสังคม', icon: 'Globe',
+        desc: 'คิดค้นโมเดลแก้ปัญหาสังคมหรือสิ่งแวดล้อมด้วยแนวทางสร้างสรรค์รูปแบบใหม่',
+        reason: 'ท้าทายกรอบเดิม ๆ เพื่อสร้างทางออกที่ดีกว่าให้สังคม',
+        skills: ['การคิดเชิงระบบ', 'การสื่อสารโน้มน้าว', 'การออกแบบโครงการ'],
+        subjects: ['สังคมศึกษา', 'วิทยาศาสตร์สิ่งแวดล้อม', 'ภาษาอังกฤษ'] },
+
+      // INFJ
+      { id: 'infj-1', mbti: ['INFJ', 'INFP'], title: 'นักจิตวิทยา / นักแนะแนว (Psychologist)', category: 'สุขภาพและสังคม', icon: 'HeartHandshake',
+        desc: 'รับฟัง ให้คำปรึกษา และช่วยให้ผู้คนเข้าใจจิตใจตัวเองเพื่อก้าวผ่านช่วงเวลายากลำบาก',
+        reason: 'ตรงกับพรสวรรค์ในการเข้าใจความรู้สึกที่ซับซ้อนและความปรารถนาดีต่อผู้อื่น',
+        skills: ['การรับฟังอย่างลึกซึ้ง', 'ความเห็นอกเห็นใจ', 'การวิเคราะห์จิตใจมนุษย์'],
+        subjects: ['จิตวิทยาและแนะแนว', 'ชีววิทยา', 'สังคมศึกษา'] },
+      { id: 'infj-2', mbti: ['INFJ', 'INFP'], title: 'นักเขียนและนักเล่าเรื่อง (Author & Screenwriter)', category: 'สื่อสารและสร้างสรรค์', icon: 'Feather',
+        desc: 'ถ่ายทอดเรื่องราว นวนิยาย บทภาพยนตร์ หรือบทความที่สร้างแรงบันดาลใจให้ผู้อ่าน',
+        reason: 'เปิดพื้นที่ให้ถ่ายทอดโลกภายในที่ลึกซึ้งและส่งต่อข้อคิดดี ๆ ผ่านตัวอักษร',
+        skills: ['การเขียนเชิงสร้างสรรค์', 'การสร้างตัวละครที่มีมิติ', 'การสังเกตอารมณ์ผู้คน'],
+        subjects: ['ภาษาไทยและวรรณคดี', 'ภาษาอังกฤษ', 'ศิลปะ'] },
+      { id: 'infj-3', mbti: ['INFJ', 'ENFJ'], title: 'ครูแนะแนว / นักพัฒนาหลักสูตร (Educator)', category: 'การศึกษา', icon: 'GraduationCap',
+        desc: 'ออกแบบการเรียนรู้และให้คำแนะนำเพื่อดึงศักยภาพเฉพาะตัวของนักเรียนแต่ละคนออกมา',
+        reason: 'ได้ดูแลนักเรียนอย่างใกล้ชิดและสร้างผลกระทบเชิงบวกในระยะยาว',
+        skills: ['การให้คำปรึกษา', 'การออกแบบการสอน', 'ความอดทนและเข้าใจ'],
+        subjects: ['จิตวิทยาการศึกษา', 'ภาษาไทย', 'สังคมศึกษา'] },
+      { id: 'infj-4', mbti: ['INFJ', 'ISFJ'], title: 'นักสังคมสงเคราะห์ (Social Worker)', category: 'สุขภาพและสังคม', icon: 'HandHeart',
+        desc: 'ช่วยเหลือและคุ้มครองเด็ก เยาวชน และครอบครัวที่ต้องการการสนับสนุนในสังคม',
+        reason: 'ตอบโจทย์อุดมการณ์ที่อยากเห็นสังคมยุติธรรมและอบอุ่นสำหรับทุกคน',
+        skills: ['การประสานงานช่วยเหลือ', 'ความเข้าใจผู้คน', 'การแก้ปัญหาเฉพาะราย'],
+        subjects: ['สังคมศึกษา', 'กฎหมายเบื้องต้น', 'จิตวิทยา'] },
+      { id: 'infj-5', mbti: ['INFJ', 'ISFP'], title: 'นักศิลปะบำบัด (Art Therapist)', category: 'สุขภาพและสังคม', icon: 'Palette',
+        desc: 'ใช้กระบวนการทางศิลปะ ดนตรี หรือการวาดภาพ เพื่อเยียวยาและผ่อนคลายจิตใจผู้คน',
+        reason: 'ผสานความอ่อนโยนทางจิตวิทยาเข้ากับความงามของศิลปะได้อย่างลงตัว',
+        skills: ['ทักษะทางศิลปะ', 'การรับฟังโดยไม่ตัดสิน', 'ความอ่อนโยน'],
+        subjects: ['ศิลปะ', 'จิตวิทยา', 'สุขศึกษา'] },
+
+      // INFP
+      { id: 'infp-1', mbti: ['INFP', 'ISFP'], title: 'นักวาดภาพประกอบ (Illustrator)', category: 'ศิลปะและการออกแบบ', icon: 'Brush',
+        desc: 'สร้างสรรค์ภาพวาดตัวละคร หนังสือนิทาน สติกเกอร์ และงานศิลปะที่มีเอกลักษณ์',
+        reason: 'เปลี่ยนโลกจินตนาการอันอบอุ่นของ INFP ให้กลายเป็นภาพที่สร้างรอยยิ้มให้คนดู',
+        skills: ['การวาดภาพและลงสี', 'การออกแบบตัวละคร', 'การสื่ออารมณ์ผ่านภาพ'],
+        subjects: ['ทัศนศิลป์', 'คอมพิวเตอร์กราฟิก', 'วรรณกรรม'] },
+      { id: 'infp-2', mbti: ['INFP', 'INFJ'], title: 'นักเขียนนิยายและบทกวี (Creative Writer)', category: 'สื่อสารและสร้างสรรค์', icon: 'BookHeart',
+        desc: 'สร้างโลกแห่งตัวอักษร นิยายแฟนตาซี หรือบทความที่สัมผัสหัวใจผู้อ่าน',
+        reason: 'เป็นพื้นที่ปลอดภัยและอิสระในการถ่ายทอดอารมณ์และความคิดสร้างสรรค์อย่างลึกซึ้ง',
+        skills: ['การใช้ภาษาสละสลวย', 'จินตนาการและการสร้างโลก', 'การเล่าเรื่อง'],
+        subjects: ['ภาษาไทย', 'ภาษาต่างประเทศ', 'สังคมและประวัติศาสตร์'] },
+      { id: 'infp-3', mbti: ['INFP', 'ISFP'], title: 'นักออกแบบกราฟิก (Graphic Designer)', category: 'ศิลปะและการออกแบบ', icon: 'PenTool',
+        desc: 'ออกแบบสื่อภาพ โลโก้ โปสเตอร์ และบรรจุภัณฑ์ให้สวยงามและสื่อสารได้ตรงใจ',
+        reason: 'ได้ใช้รสนิยมทางศิลปะและความใส่ใจในความรู้สึกของผู้ชมมาสร้างผลงาน',
+        skills: ['การจัดองค์ประกอบศิลป์', 'การใช้โปรแกรมออกแบบ', 'ความคิดสร้างสรรค์'],
+        subjects: ['ศิลปะและการออกแบบ', 'คอมพิวเตอร์', 'การสื่อสาร'] },
+      { id: 'infp-4', mbti: ['INFP', 'ISFJ'], title: 'บรรณารักษ์ / ผู้ดูแลพิพิธภัณฑ์ (Librarian & Curator)', category: 'การศึกษา', icon: 'Library',
+        desc: 'ดูแลหนังสือ นิทรรศการ และพื้นที่แห่งการเรียนรู้ให้เป็นมิตรและสร้างแรงบันดาลใจ',
+        reason: 'บรรยากาศสงบ อบอุ่น รายล้อมด้วยเรื่องราวความรู้และศิลปะที่ชื่นชอบ',
+        skills: ['การจัดหมวดหมู่และข้อมูล', 'การแนะนำหนังสือ/นิทรรศการ', 'ความรักการอ่าน'],
+        subjects: ['ภาษาไทยและอังกฤษ', 'ประวัติศาสตร์', 'เทคโนโลยีสารสนเทศ'] },
+      { id: 'infp-5', mbti: ['INFP', 'ISFP'], title: 'นักแต่งเพลงและดนตรี (Musician & Composer)', category: 'ศิลปะและการออกแบบ', icon: 'Music',
+        desc: 'ประพันธ์ทำนอง เขียนเนื้อร้อง และสร้างสรรค์ดนตรีที่ถ่ายทอดอารมณ์ความรู้สึก',
+        reason: 'ดนตรีคือภาษาสากลที่ช่วยให้ INFP ถ่ายทอดความรู้สึกในใจได้อย่างงดงาม',
+        skills: ['ทฤษฎีดนตรีและเครื่องดนตรี', 'การแต่งคำร้องทำนอง', 'การรับฟังเสียงอย่างละเอียด'],
+        subjects: ['ดนตรี', 'ภาษาไทยและอังกฤษ', 'เทคโนโลยีดนตรี'] },
+
+      // ENFJ
+      { id: 'enfj-1', mbti: ['ENFJ', 'ESFJ'], title: 'ครู / อาจารย์ (Teacher)', category: 'การศึกษา', icon: 'School',
+        desc: 'สอนหนังสือ ถ่ายทอดความรู้ และคอยดูแลให้กำลังใจนักเรียนให้เติบโตอย่างมีความสุข',
+        reason: 'ENFJ มีพลังบวกและความเข้าใจเด็ก ทำให้การเรียนเป็นเรื่องสนุกและอบอุ่น',
+        skills: ['การสื่อสารและอธิบาย', 'การสร้างแรงบันดาลใจ', 'ความใส่ใจผู้เรียน'],
+        subjects: ['วิชาเอกที่ชื่นชอบ', 'จิตวิทยา', 'ภาษาไทย'] },
+      { id: 'enfj-2', mbti: ['ENFJ', 'ESFJ'], title: 'นักทรัพยากรบุคคล (HR & People Development)', category: 'ธุรกิจและการจัดการ', icon: 'Users',
+        desc: 'ดูแลความสุขของพนักงาน จัดอบรมพัฒนาทักษะ และสร้างวัฒนธรรมองค์กรที่ดี',
+        reason: 'ได้ใช้จุดแข็งด้านการมองเห็นศักยภาพของคนและการประสานความสัมพันธ์ในทีม',
+        skills: ['การสื่อสารระหว่างบุคคล', 'การจัดกิจกรรมอบรม', 'การรับฟังและแก้ปัญหาคน'],
+        subjects: ['สังคมศึกษา', 'จิตวิทยา', 'ภาษาอังกฤษ'] },
+      { id: 'enfj-3', mbti: ['ENFJ', 'ENTJ'], title: 'นักประชาสัมพันธ์ (Public Relations Specialist)', category: 'สื่อสารและสร้างสรรค์', icon: 'Megaphone',
+        desc: 'สื่อสารภาพลักษณ์ที่ดีขององค์กร จัดงานแถลงข่าว และสร้างความสัมพันธ์อันดีกับสาธารณชน',
+        reason: 'ใช้เสน่ห์ในการสื่อสารและความจริงใจเพื่อเชื่อมโยงผู้คนเข้าด้วยกัน',
+        skills: ['การพูดและการเขียนประชาสัมพันธ์', 'การสร้างเครือข่าย', 'การบริหารภาพลักษณ์'],
+        subjects: ['ภาษาไทย', 'ภาษาอังกฤษ', 'สังคมศึกษา'] },
+      { id: 'enfj-4', mbti: ['ENFJ', 'INFJ'], title: 'ผู้ประสานงานโครงการเพื่อสังคม (NGO Coordinator)', category: 'สุขภาพและสังคม', icon: 'Globe2',
+        desc: 'รวมพลังอาสาสมัครและชุมชนเพื่อทำโครงการพัฒนาการศึกษา สิ่งแวดล้อม หรือคุณภาพชีวิต',
+        reason: 'ตอบโจทย์หัวใจที่อยากช่วยเหลือผู้คนและสร้างการเปลี่ยนแปลงที่ดีร่วมกัน',
+        skills: ['การปลุกระดมพลังบวก', 'การวางแผนกิจกรรม', 'การทำงานร่วมกับชุมชน'],
+        subjects: ['สังคมศึกษา', 'วิทยาศาสตร์สิ่งแวดล้อม', 'การสื่อสาร'] },
+      { id: 'enfj-5', mbti: ['ENFJ', 'ESFP'], title: 'โค้ชพัฒนาบุคลิกภาพและการสื่อสาร (Communication Coach)', category: 'การศึกษา', icon: 'Sparkle',
+        desc: 'ฝึกสอนทักษะการพูด ความมั่นใจ และการทำงานร่วมกับผู้อื่นให้กับนักเรียนหรือคนทำงาน',
+        reason: 'ได้เห็นผู้คนเติบโตและมั่นใจในตัวเองมากขึ้นจากคำแนะนำที่อบอุ่น',
+        skills: ['การพูดในที่สาธารณะ', 'การให้ฟีดแบ็กเชิงบวก', 'จิตวิทยาการสื่อสาร'],
+        subjects: ['ภาษาไทย', 'การแสดงและการพูด', 'จิตวิทยา'] },
+
+      // ENFP
+      { id: 'enfp-1', mbti: ['ENFP', 'ESFP'], title: 'นักสร้างคอนเทนต์ / ยูทูบเบอร์ (Content Creator)', category: 'สื่อสารและสร้างสรรค์', icon: 'Video',
+        desc: 'คิดคอนเซปต์ ถ่ายทำ และเล่าเรื่องราวสนุก ๆ มีสาระผ่านวิดีโอและโซเชียลมีเดีย',
+        reason: 'เปิดอิสระให้ ENFP ได้แสดงตัวตน ความคิดสร้างสรรค์ และส่งพลังบวกให้ผู้ชม',
+        skills: ['การคิดคอนเทนต์', 'การเล่าเรื่องหน้ากล้อง', 'การตัดต่อเบื้องต้น'],
+        subjects: ['ศิลปะและสื่อ', 'ภาษาไทย', 'คอมพิวเตอร์'] },
+      { id: 'enfp-2', mbti: ['ENFP', 'ENTP'], title: 'นักการตลาดดิจิทัล (Digital Marketer)', category: 'ธุรกิจและการจัดการ', icon: 'TrendingUp',
+        desc: 'วางแผนโปรโมตแบรนด์บนโลกออนไลน์ จับเทรนด์ใหม่ ๆ และสร้างแคมเปญที่โดนใจ',
+        reason: 'ผสมผสานความเข้าใจผู้คนเข้ากับความรวดเร็วในการตามเทรนด์และไอเดียสดใหม่',
+        skills: ['การเข้าใจเทรนด์และผู้คน', 'การเขียนแคปชันและเล่าเรื่อง', 'การวิเคราะห์ผลตอบรับ'],
+        subjects: ['คอมพิวเตอร์และเทคโนโลยี', 'ภาษาอังกฤษ', 'สังคมศึกษา'] },
+      { id: 'enfp-3', mbti: ['ENFP', 'ESFJ'], title: 'นักจัดอีเวนต์และเทศกาล (Event Organizer)', category: 'สื่อสารและสร้างสรรค์', icon: 'PartyPopper',
+        desc: 'ออกแบบธีมงาน กิจกรรม คอนเสิร์ต หรือค่ายเยาวชนให้เต็มไปด้วยความสนุกและประทับใจ',
+        reason: 'ได้เจอผู้คนหลากหลาย แก้ปัญหาเฉพาะหน้าอย่างสนุก และสร้างความสุขให้ผู้ร่วมงาน',
+        skills: ['การคิดธีมกิจกรรม', 'การประสานงานทีม', 'การสร้างบรรยากาศ'],
+        subjects: ['ศิลปะ', 'การงานอาชีพ', 'การสื่อสาร'] },
+      { id: 'enfp-4', mbti: ['ENFP', 'ENFJ'], title: 'ครูสอนภาษาและวัฒนธรรม (Language Teacher)', category: 'การศึกษา', icon: 'Languages',
+        desc: 'สอนภาษาต่างประเทศผ่านเกม เพลง และกิจกรรมสนุก ๆ ที่ทำให้นักเรียนกล้าสื่อสาร',
+        reason: 'ความร่าเริงและเปิดกว้างทำให้ห้องเรียนภาษาเต็มไปด้วยความสนุกไม่น่าเบื่อ',
+        skills: ['ทักษะภาษาต่างประเทศ', 'การออกแบบกิจกรรมสนุก ๆ', 'การสร้างความมั่นใจ'],
+        subjects: ['ภาษาอังกฤษ / จีน / ญี่ปุ่น', 'ภาษาไทย', 'สังคมศึกษา'] },
+      { id: 'enfp-5', mbti: ['ENFP', 'ISFP'], title: 'นักออกแบบผลิตภัณฑ์และของเล่น (Toy & Product Designer)', category: 'ศิลปะและการออกแบบ', icon: 'Shapes',
+        desc: 'ออกแบบของเล่น สินค้าไลฟ์สไตล์ และของใช้ที่น่ารัก ใช้งานสนุก และสร้างรอยยิ้ม',
+        reason: 'ได้ใช้จินตนาการวัยเด็กที่สดใสมาสร้างสรรค์สิ่งที่จับต้องได้จริง',
+        skills: ['การออกแบบผลิตภัณฑ์', 'ความคิดสร้างสรรค์', 'การเข้าใจความสนุกของผู้ใช้'],
+        subjects: ['ศิลปะและการออกแบบ', 'วิทยาศาสตร์พื้นฐาน', 'การงานอาชีพ'] },
+
+      // ISTJ
+      { id: 'istj-1', mbti: ['ISTJ', 'ESTJ'], title: 'นักบัญชีและผู้ตรวจสอบบัญชี (Accountant & Auditor)', category: 'ธุรกิจและการจัดการ', icon: 'Calculator',
+        desc: 'จัดทำและตรวจสอบความถูกต้องของงบการเงินเพื่อให้ธุรกิจดำเนินไปอย่างโปร่งใส',
+        reason: 'เหมาะกับความละเอียดรอบคอบ ความซื่อสัตย์ และความรักในตัวเลขที่เป็นระบบของ ISTJ',
+        skills: ['ความแม่นยำด้านตัวเลข', 'การตรวจสอบรายละเอียด', 'ความซื่อสัตย์และวินัย'],
+        subjects: ['คณิตศาสตร์', 'การบัญชีเบื้องต้น', 'คอมพิวเตอร์ (Excel)'] },
+      { id: 'istj-2', mbti: ['ISTJ', 'INTJ'], title: 'ผู้ดูแลระบบเครือข่ายและฐานข้อมูล (System Admin)', category: 'วิทยาศาสตร์และเทคโนโลยี', icon: 'Server',
+        desc: 'ดูแลเสถียรภาพและความปลอดภัยของระบบคอมพิวเตอร์และฐานข้อมูลขององค์กร',
+        reason: 'ใช้ความรอบคอบและการทำงานตามมาตรฐานเพื่อให้ระบบทำงานได้ราบรื่นตลอดเวลา',
+        skills: ['การจัดการฐานข้อมูล', 'การแก้ไขปัญหาระบบ', 'ความละเอียดรอบคอบ'],
+        subjects: ['วิทยาการคำนวณ', 'เทคโนโลยีสารสนเทศ', 'ภาษาอังกฤษ'] },
+      { id: 'istj-3', mbti: ['ISTJ', 'ESTJ'], title: 'นักวางแผนซัพพลายเชนและโลจิสติกส์ (Logistics Planner)', category: 'ธุรกิจและการจัดการ', icon: 'Truck',
+        desc: 'วางแผนการขนส่ง คลังสินค้า และตารางเวลาให้สินค้าส่งถึงมือผู้รับอย่างตรงเวลา',
+        reason: 'สนุกกับการจัดตารางเวลา คำนวณเส้นทาง และบริหารขั้นตอนให้เป๊ะทุกจุด',
+        skills: ['การวางแผนตารางเวลา', 'การจัดการข้อมูลสต็อก', 'การแก้ปัญหาอย่างเป็นระบบ'],
+        subjects: ['คณิตศาสตร์', 'ภูมิศาสตร์และสังคม', 'ภาษาอังกฤษ'] },
+      { id: 'istj-4', mbti: ['ISTJ', 'ISFJ'], title: 'เภสัชกร (Pharmacist)', category: 'สุขภาพและสังคม', icon: 'Pill',
+        desc: 'ตรวจสอบขนาดยา จ่ายยาอย่างถูกต้อง และให้คำแนะนำการใช้ยาอย่างปลอดภัยแก่ผู้ป่วย',
+        reason: 'ต้องอาศัยความแม่นยำสูง ความรู้ทางวิทยาศาสตร์ และความรับผิดชอบต่อชีวิตผู้คน',
+        skills: ['ความแม่นยำในการตรวจสอบ', 'ความรู้ด้านยาและเคมี', 'การอธิบายอย่างชัดเจน'],
+        subjects: ['เคมี', 'ชีววิทยา', 'คณิตศาสตร์'] },
+      { id: 'istj-5', mbti: ['ISTJ', 'INTP'], title: 'นักสถิติและนักคณิตศาสตร์ประกันภัย (Actuary)', category: 'วิทยาศาสตร์และเทคโนโลยี', icon: 'Sigma',
+        desc: 'คำนวณความเสี่ยงและวิเคราะห์ข้อมูลสถิติเพื่อวางแผนการเงินและการประกันภัย',
+        reason: 'ใช้ตรรกะ คณิตศาสตร์ และข้อมูลจริงในการคาดการณ์อย่างมีหลักการ',
+        skills: ['คณิตศาสตร์และสถิติขั้นสูง', 'การวิเคราะห์ความเสี่ยง', 'ความละเอียดรอบคอบ'],
+        subjects: ['คณิตศาสตร์', 'สถิติ', 'เศรษฐศาสตร์'] },
+
+      // ISFJ
+      { id: 'isfj-1', mbti: ['ISFJ', 'ESFJ'], title: 'พยาบาลวิชาชีพ (Registered Nurse)', category: 'สุขภาพและสังคม', icon: 'Stethoscope',
+        desc: 'ดูแลรักษา ฟื้นฟูสุขภาพ และคอยให้กำลังใจผู้ป่วยอย่างใกล้ชิดและอบอุ่น',
+        reason: 'ผสานความอ่อนโยนเอาใจใส่เข้ากับความแม่นยำในการดูแลตามขั้นตอนทางการแพทย์',
+        skills: ['การดูแลเอาใจใส่ผู้ป่วย', 'ความละเอียดรอบคอบ', 'ความอดทนและใจเย็น'],
+        subjects: ['ชีววิทยา', 'เคมี', 'สุขศึกษา'] },
+      { id: 'isfj-2', mbti: ['ISFJ', 'ENFJ'], title: 'ครูปฐมวัย / ครูประถมศึกษา (Elementary Teacher)', category: 'การศึกษา', icon: 'Baby',
+        desc: 'ดูแลและปูพื้นฐานการเรียนรู้พร้อมปลูกฝังนิสัยที่ดีให้กับเด็กเล็กอย่างอบอุ่น',
+        reason: 'ความใจเย็น ช่างสังเกต และความรักเด็กของ ISFJ ทำให้เด็ก ๆ รู้สึกปลอดภัย',
+        skills: ['ความอดทนและอ่อนโยน', 'การสังเกตพัฒนาการเด็ก', 'การทำสื่อการสอนน่ารัก'],
+        subjects: ['ภาษาไทย', 'ศิลปะและดนตรี', 'จิตวิทยาเด็ก'] },
+      { id: 'isfj-3', mbti: ['ISFJ', 'ESFJ'], title: 'นักโภชนาการและนักกำหนดอาหาร (Nutritionist)', category: 'สุขภาพและสังคม', icon: 'Apple',
+        desc: 'วางแผนเมนูอาหารที่เหมาะสมกับสุขภาพและวัยของแต่ละบุคคลอย่างใส่ใจ',
+        reason: 'ได้ดูแลสุขภาพผู้คนผ่านอาหารการกินที่ทั้งมีประโยชน์และน่ารับประทาน',
+        skills: ['การวางแผนโภชนาการ', 'ความรู้ด้านวิทยาศาสตร์อาหาร', 'การให้คำแนะนำอย่างอบอุ่น'],
+        subjects: ['ชีววิทยา', 'เคมี', 'คหกรรมและสุขศึกษา'] },
+      { id: 'isfj-4', mbti: ['ISFJ', 'ISFP'], title: 'สัตวแพทย์ / ผู้ช่วยสัตวแพทย์ (Veterinarian)', category: 'สุขภาพและสังคม', icon: 'PawPrint',
+        desc: 'ตรวจรักษา ดูแลสุขภาพ และให้ความรักแก่สัตว์เลี้ยงและสัตว์ต่าง ๆ',
+        reason: 'ความอ่อนโยนและความช่างสังเกตอาการเล็ก ๆ น้อย ๆ ช่วยดูแลสัตว์ที่พูดไม่ได้เป็นอย่างดี',
+        skills: ['ความรักและเข้าใจสัตว์', 'การสังเกตอาการผิดปกติ', 'ความละเอียดรอบคอบ'],
+        subjects: ['ชีววิทยา', 'เคมี', 'คณิตศาสตร์'] },
+      { id: 'isfj-5', mbti: ['ISFJ', 'ISTJ'], title: 'นักจดหมายเหตุและผู้ดูแลข้อมูล (Archivist & Admin)', category: 'ธุรกิจและการจัดการ', icon: 'FolderCheck',
+        desc: 'จัดเก็บ ดูแลเอกสารสำคัญ และประสานงานหลังบ้านให้ทุกฝ่ายทำงานได้อย่างราบรื่น',
+        reason: 'เหมาะกับผู้ที่รักความเป็นระเบียบ ซื่อสัตย์ และใส่ใจในรายละเอียดทุกเอกสาร',
+        skills: ['การจัดเก็บข้อมูลเป็นระบบ', 'ความแม่นยำ', 'การประสานงานสนับสนุน'],
+        subjects: ['คอมพิวเตอร์', 'ภาษาไทย', 'การงานอาชีพ'] },
+
+      // ESTJ
+      { id: 'estj-1', mbti: ['ESTJ', 'ENTJ'], title: 'ผู้บริหารธุรกิจและปฏิบัติการ (Operations Manager)', category: 'ธุรกิจและการจัดการ', icon: 'Building',
+        desc: 'ดูแลระบบการทำงานประจำวันขององค์กรให้มีประสิทธิภาพสูงสุดและเป็นไปตามมาตรฐาน',
+        reason: 'ESTJ ถนัดการวางระบบ แบ่งหน้าที่ และติดตามงานให้สำเร็จตรงตามเป้าหมาย',
+        skills: ['การบริหารจัดการทีม', 'การควบคุมคุณภาพงาน', 'การตัดสินใจรวดเร็ว'],
+        subjects: ['คณิตศาสตร์', 'เศรษฐศาสตร์', 'การงานอาชีพ'] },
+      { id: 'estj-2', mbti: ['ESTJ', 'ISTJ'], title: 'วิศวกรโยธา / ผู้ควบคุมงานก่อสร้าง (Civil Engineer)', category: 'วิทยาศาสตร์และเทคโนโลยี', icon: 'HardHat',
+        desc: 'วางแผนและควบคุมการก่อสร้างสะพาน ถนน และอาคารให้แข็งแรงปลอดภัยตามแบบ',
+        reason: 'ได้ลงพื้นที่คุมงานจริง ทำงานร่วมกับทีม และเห็นผลงานขนาดใหญ่เป็นรูปธรรม',
+        skills: ['การคำนวณโครงสร้าง', 'การคุมตารางงานและทีม', 'ความแม่นยำตามมาตรฐาน'],
+        subjects: ['คณิตศาสตร์', 'ฟิสิกส์', 'การออกแบบและเทคโนโลยี'] },
+      { id: 'estj-3', mbti: ['ESTJ', 'ISTJ'], title: 'ผู้พิพากษา / อัยการ (Judge & Prosecutor)', category: 'สุขภาพและสังคม', icon: 'Gavel',
+        desc: 'พิจารณาคดีความและบังคับใช้กฎหมายอย่างเที่ยงธรรมเพื่อความสงบสุขของสังคม',
+        reason: 'ยึดมั่นในกติกา ความยุติธรรม และการตัดสินใจบนพื้นฐานของหลักฐานที่ชัดเจน',
+        skills: ['การวิเคราะห์พยานหลักฐาน', 'ความเที่ยงธรรม', 'การตัดสินใจอย่างเด็ดขาด'],
+        subjects: ['สังคมศึกษาและกฎหมาย', 'ภาษาไทย', 'ตรรกศาสตร์'] },
+      { id: 'estj-4', mbti: ['ESTJ', 'ENFJ'], title: 'ผู้อำนวยการโรงเรียน / ผู้บริหารการศึกษา', category: 'การศึกษา', icon: 'Award',
+        desc: 'บริหารจัดการโรงเรียน วางนโยบายการเรียนรู้ และดูแลความเรียบร้อยของสถานศึกษา',
+        reason: 'ใช้ทักษะความเป็นผู้นำและการจัดระเบียบเพื่อสร้างสภาพแวดล้อมการเรียนรู้ที่ดี',
+        skills: ['การบริหารองค์กร', 'การสื่อสารกับครูและผู้ปกครอง', 'การวางแผนพัฒนา'],
+        subjects: ['สังคมศึกษา', 'ภาษาไทย', 'การบริหารจัดการ'] },
+      { id: 'estj-5', mbti: ['ESTJ', 'ENTJ'], title: 'ผู้จัดการฝ่ายการเงินและธนาคาร (Financial Manager)', category: 'ธุรกิจและการจัดการ', icon: 'Landmark',
+        desc: 'วางแผนงบประมาณ ดูแลการลงทุน และบริหารความมั่นคงทางการเงิน',
+        reason: 'ใช้ความเด็ดขาด รอบคอบ และตัวเลขที่ชัดเจนในการขับเคลื่อนความสำเร็จ',
+        skills: ['การวิเคราะห์การเงิน', 'การวางแผนงบประมาณ', 'การตัดสินใจเชิงตัวเลข'],
+        subjects: ['คณิตศาสตร์', 'เศรษฐศาสตร์', 'ภาษาอังกฤษ'] },
+
+      // ESFJ
+      { id: 'esfj-1', mbti: ['ESFJ', 'ENFJ'], title: 'พนักงานต้อนรับบนเครื่องบิน / การโรงแรม (Hospitality)', category: 'ธุรกิจและการจัดการ', icon: 'Plane',
+        desc: 'ดูแลความปลอดภัยและมอบบริการที่อบอุ่นประทับใจแก่ผู้โดยสารและนักเดินทางทั่วโลก',
+        reason: 'ใช้รอยยิ้ม มนุษยสัมพันธ์ที่ดี และความใส่ใจดูแลผู้คนได้อย่างเต็มที่',
+        skills: ['การบริการด้วยใจ', 'การสื่อสารภาษาต่างประเทศ', 'การแก้ปัญหาเฉพาะหน้าอย่างสุภาพ'],
+        subjects: ['ภาษาอังกฤษและภาษาที่สาม', 'สังคมศึกษา', 'สุขศึกษา'] },
+      { id: 'esfj-2', mbti: ['ESFJ', 'ISFJ'], title: 'ทันตแพทย์ / ผู้เชี่ยวชาญด้านสุขภาพ (Dentist)', category: 'สุขภาพและสังคม', icon: 'Smile',
+        desc: 'ดูแลรักษาสุขภาพช่องปากและสร้างรอยยิ้มที่มั่นใจให้กับคนไข้ทุกวัย',
+        reason: 'ความใจดีและพูดคุยเป็นกันเองของ ESFJ ช่วยลดความกลัวของคนไข้ได้เป็นอย่างดี',
+        skills: ['ความละเอียดประณีต', 'การสื่อสารให้กำลังใจคนไข้', 'ความรู้ทางวิทยาศาสตร์'],
+        subjects: ['ชีววิทยา', 'เคมี', 'ศิลปะและการปั้น'] },
+      { id: 'esfj-3', mbti: ['ESFJ', 'ENFP'], title: 'ผู้ประสานงานฝ่ายลูกค้าสัมพันธ์ (Customer Success)', category: 'ธุรกิจและการจัดการ', icon: 'MessageCircleHeart',
+        desc: 'ดูแลให้คำแนะนำและสร้างความประทับใจระยะยาวให้กับผู้ใช้งานและลูกค้า',
+        reason: 'รักการพูดคุยช่วยเหลือและมีความสุขเมื่อทำให้คนอื่นพึงพอใจ',
+        skills: ['การสื่อสารอย่างอบอุ่น', 'การรับฟังและแก้ปัญหา', 'การทำงานเป็นทีม'],
+        subjects: ['ภาษาไทย', 'ภาษาอังกฤษ', 'สังคมศึกษา'] },
+      { id: 'esfj-4', mbti: ['ESFJ', 'ENFJ'], title: 'ครูแนะแนวและกิจกรรมนักเรียน (Student Affairs)', category: 'การศึกษา', icon: 'UsersRound',
+        desc: 'จัดกิจกรรมชมรม ค่ายพัฒนาทักษะ และดูแลความเป็นอยู่ของนักเรียนในโรงเรียน',
+        reason: 'ชอบรวมกลุ่มผู้คน สร้างความสามัคคี และดูแลให้นักเรียนทุกคนมีส่วนร่วม',
+        skills: ['การจัดกิจกรรมกลุ่ม', 'มนุษยสัมพันธ์', 'การดูแลเอาใจใส่'],
+        subjects: ['สังคมศึกษา', 'ภาษาไทย', 'จิตวิทยา'] },
+      { id: 'esfj-5', mbti: ['ESFJ', 'ISFP'], title: 'เชฟและเจ้าของร้านเบเกอรี่ (Chef & Bakery Owner)', category: 'ศิลปะและการออกแบบ', icon: 'CakeSlice',
+        desc: 'รังสรรค์เมนูอาหารและขนมแสนอร่อยเพื่อแบ่งปันความสุขให้กับผู้คน',
+        reason: 'ได้ใส่ความรัก ความประณีต และความคิดสร้างสรรค์ลงในทุกจานที่เสิร์ฟ',
+        skills: ['การทำอาหารและจัดจาน', 'ความสะอาดและเป็นระเบียบ', 'การต้อนรับลูกค้า'],
+        subjects: ['คหกรรม', 'วิทยาศาสตร์อาหาร', 'ศิลปะ'] },
+
+      // ISTP
+      { id: 'istp-1', mbti: ['ISTP', 'INTJ'], title: 'วิศวกรหุ่นยนต์และระบบอัตโนมัติ (Robotics Engineer)', category: 'วิทยาศาสตร์และเทคโนโลยี', icon: 'Bot',
+        desc: 'ออกแบบ ประกอบ และเขียนโปรแกรมควบคุมหุ่นยนต์และเครื่องจักรกลอัจฉริยะ',
+        reason: 'ได้ลงมือประกอบชิ้นส่วนจริง ทดลองกลไก และแก้ปัญหาเฉพาะหน้าอย่างสนุกสนาน',
+        skills: ['กลไกและอิเล็กทรอนิกส์', 'การเขียนโปรแกรมควบคุม', 'การทดลองและปรับแต่ง'],
+        subjects: ['ฟิสิกส์', 'วิทยาการคำนวณ', 'คณิตศาสตร์'] },
+      { id: 'istp-2', mbti: ['ISTP', 'ESTP'], title: 'นักบิน / ช่างอากาศยาน (Pilot & Aviation Tech)', category: 'วิทยาศาสตร์และเทคโนโลยี', icon: 'Navigation',
+        desc: 'ควบคุมอากาศยานอย่างปลอดภัยหรือดูแลตรวจสอบระบบเครื่องยนต์การบิน',
+        reason: 'ต้องการสมาธิ ความใจเย็น ทักษะการควบคุมเครื่องมือ และสติที่มั่นคง',
+        skills: ['การควบคุมสติในทุกสถานการณ์', 'การอ่านค่าและควบคุมเครื่องมือ', 'การตัดสินใจแม่นยำ'],
+        subjects: ['ฟิสิกส์', 'คณิตศาสตร์', 'ภาษาอังกฤษ'] },
+      { id: 'istp-3', mbti: ['ISTP', 'ISFP'], title: 'ช่างภาพและผู้กำกับภาพ (Photographer & DOP)', category: 'ศิลปะและการออกแบบ', icon: 'Camera',
+        desc: 'บันทึกภาพถ่ายและมุมกล้องภาพยนตร์โดยใช้เทคนิคแสงและอุปกรณ์อย่างมืออาชีพ',
+        reason: 'ผสานทักษะการควบคุมอุปกรณ์กล้องเข้ากับสายตาที่เฉียบคมในจังหวะสำคัญ',
+        skills: ['เทคนิคการใช้กล้องและแสง', 'การจับจังหวะภาพ', 'การตกแต่งภาพ'],
+        subjects: ['ศิลปะ', 'ฟิสิกส์ (เรื่องแสง)', 'คอมพิวเตอร์'] },
+      { id: 'istp-4', mbti: ['ISTP', 'ESTP'], title: 'นักวิทยาศาสตร์การกีฬา / โค้ชฟิตเนส (Sports Scientist)', category: 'สุขภาพและสังคม', icon: 'Dumbbell',
+        desc: 'วิเคราะห์การเคลื่อนไหวของร่างกายและออกแบบโปรแกรมฝึกซ้อมให้นักกีฬา',
+        reason: 'ได้เคลื่อนไหวร่างกาย เรียนรู้กลไกกล้ามเนื้อ และเห็นผลลัพธ์จากการฝึกจริง',
+        skills: ['ความรู้ด้านสรีรวิทยา', 'การวิเคราะห์ท่าทาง', 'การฝึกปฏิบัติ'],
+        subjects: ['สุขศึกษาและพลศึกษา', 'ชีววิทยา', 'ฟิสิกส์'] },
+      { id: 'istp-5', mbti: ['ISTP', 'INTP'], title: 'นักนิติวิทยาศาสตร์ (Forensic Scientist)', category: 'วิทยาศาสตร์และเทคโนโลยี', icon: 'Microscope',
+        desc: 'ตรวจพิสูจน์หลักฐานทางวิทยาศาสตร์ในห้องปฏิบัติการเพื่อคลี่คลายคดีความ',
+        reason: 'สนุกกับการสังเกตร่องรอยเล็ก ๆ และใช้หลักฐานทางวิทยาศาสตร์ไขความจริง',
+        skills: ['การสังเกตอย่างละเอียด', 'การใช้เครื่องมือห้องแล็บ', 'การวิเคราะห์หลักฐาน'],
+        subjects: ['เคมี', 'ชีววิทยา', 'ฟิสิกส์'] },
+
+      // ISFP
+      { id: 'isfp-1', mbti: ['ISFP', 'INFP'], title: 'นักออกแบบแฟชั่นและเครื่องประดับ (Fashion Designer)', category: 'ศิลปะและการออกแบบ', icon: 'Shirt',
+        desc: 'ออกแบบเสื้อผ้า ลวดลายผ้า และเครื่องแต่งกายที่สะท้อนตัวตนและความสวยงาม',
+        reason: 'ใช้เซนส์ด้านสีสัน เนื้อผ้า และรสนิยมเฉพาะตัวของ ISFP ได้อย่างโดดเด่น',
+        skills: ['การจับคู่สีและวัสดุ', 'การวาดแบบและตัดเย็บ', 'ความคิดสร้างสรรค์'],
+        subjects: ['ศิลปะและการออกแบบ', 'การงานอาชีพ', 'คอมพิวเตอร์กราฟิก'] },
+      { id: 'isfp-2', mbti: ['ISFP', 'INFP'], title: 'นักออกแบบตกแต่งภายใน (Interior Designer)', category: 'ศิลปะและการออกแบบ', icon: 'Sofa',
+        desc: 'ออกแบบและจัดวางเฟอร์นิเจอร์ แสงสี และบรรยากาศภายในห้องให้น่าอยู่',
+        reason: 'สร้างพื้นที่ที่สวยงามและให้ความรู้สึกอบอุ่นผ่อนคลายแก่ผู้อยู่อาศัย',
+        skills: ['การจัดวางพื้นที่และสี', 'การเลือกวัสดุตกแต่ง', 'โปรแกรมออกแบบ 3D'],
+        subjects: ['ศิลปะ', 'คณิตศาสตร์', 'คอมพิวเตอร์'] },
+      { id: 'isfp-3', mbti: ['ISFP', 'ESFP'], title: 'นักวาดแอนิเมชัน (2D/3D Animator)', category: 'สื่อสารและสร้างสรรค์', icon: 'Film',
+        desc: 'สร้างการเคลื่อนไหวที่มีชีวิตชีวาให้กับตัวละครในการ์ตูน ภาพยนตร์ และเกม',
+        reason: 'ถ่ายทอดอารมณ์ท่าทางที่ละเอียดอ่อนผ่านงานภาพเคลื่อนไหวได้อย่างมีเสน่ห์',
+        skills: ['การวาดและขยับท่าทาง', 'การสังเกตการเคลื่อนไหว', 'โปรแกรมแอนิเมชัน'],
+        subjects: ['ทัศนศิลป์', 'คอมพิวเตอร์', 'การแสดงเบื้องต้น'] },
+      { id: 'isfp-4', mbti: ['ISFP', 'ISFJ'], title: 'นักกายภาพบำบัด (Physical Therapist)', category: 'สุขภาพและสังคม', icon: 'Activity',
+        desc: 'ช่วยฟื้นฟูการเคลื่อนไหวและบรรเทาอาการบาดเจ็บให้ผู้ป่วยกลับมาใช้ชีวิตได้ตามปกติ',
+        reason: 'ได้ลงมือดูแลผู้ป่วยอย่างอ่อนโยนและเห็นพัฒนาการที่ดีขึ้นทีละขั้น',
+        skills: ['ความอ่อนโยนและอดทน', 'ทักษะการบำบัดฟื้นฟู', 'ความรู้ด้านร่างกาย'],
+        subjects: ['ชีววิทยา', 'ฟิสิกส์', 'สุขศึกษา'] },
+      { id: 'isfp-5', mbti: ['ISFP', 'INFP'], title: 'นักจัดดอกไม้และนักออกแบบพฤกษศาสตร์ (Floral & Landscape)', category: 'ศิลปะและการออกแบบ', icon: 'Flower2',
+        desc: 'ออกแบบการจัดสวนและจัดดอกไม้เพื่อสร้างพื้นที่สีเขียวที่สวยงามและสบายใจ',
+        reason: 'เชื่อมโยงความรักธรรมชาติเข้ากับศิลปะการจัดองค์ประกอบได้อย่างลงตัว',
+        skills: ['การจัดองค์ประกอบธรรมชาติ', 'ความรู้เรื่องพันธุ์ไม้', 'ความคิดสร้างสรรค์'],
+        subjects: ['ศิลปะ', 'ชีววิทยา/พฤกษศาสตร์', 'การงานอาชีพ'] },
+
+      // ESTP
+      { id: 'estp-1', mbti: ['ESTP', 'ENTJ'], title: 'นักการตลาดและการขาย (Sales & Growth Specialist)', category: 'ธุรกิจและการจัดการ', icon: 'Handshake',
+        desc: 'นำเสนอสินค้า เจรจาต่อรอง และสร้างโอกาสทางธุรกิจใหม่ ๆ อย่างกระฉับกระเฉง',
+        reason: 'ใช้ไหวพริบการพูด ความมั่นใจ และความเข้าใจความต้องการของคนตรงหน้าได้ทันที',
+        skills: ['การเจรจาต่อรอง', 'การสื่อสารโน้มน้าวใจ', 'ความคล่องแคล่วว่องไว'],
+        subjects: ['ภาษาไทยและอังกฤษ', 'คณิตศาสตร์', 'เศรษฐศาสตร์'] },
+      { id: 'estp-2', mbti: ['ESTP', 'ISTP'], title: 'นักกีฬาอาชีพ / โค้ชกีฬา (Pro Athlete & Coach)', category: 'สุขภาพและสังคม', icon: 'Trophy',
+        desc: 'ฝึกฝนทักษะกีฬา แข่งขันในสนามจริง และวางแผนการเล่นร่วมกับทีม',
+        reason: 'ได้ปลดปล่อยพลังร่างกาย แข่งขันอย่างตื่นเต้น และตัดสินใจในเสี้ยววินาที',
+        skills: ['สมรรถภาพร่างกาย', 'ไหวพริบในสนามแข่งขัน', 'การทำงานเป็นทีม'],
+        subjects: ['พลศึกษาและสุขศึกษา', 'วิทยาศาสตร์การกีฬา', 'จิตวิทยาการกีฬา'] },
+      { id: 'estp-3', mbti: ['ESTP', 'ISTP'], title: 'นักกู้ภัยและเวชกิจฉุกเฉิน (Paramedic & Rescue)', category: 'สุขภาพและสังคม', icon: 'Siren',
+        desc: 'เข้าช่วยเหลือผู้ประสบเหตุและปฐมพยาบาลเบื้องต้นในสถานการณ์ฉุกเฉินอย่างรวดเร็ว',
+        reason: 'ESTP มีสติมั่นคง กล้าตัดสินใจ และรับมือกับสถานการณ์เร่งด่วนได้ดีกว่าใคร',
+        skills: ['การปฐมพยาบาลฉุกเฉิน', 'การตัดสินใจภายใต้ความกดดัน', 'ความคล่องตัว'],
+        subjects: ['สุขศึกษา', 'ชีววิทยา', 'พลศึกษา'] },
+      { id: 'estp-4', mbti: ['ESTP', 'ENTP'], title: 'ผู้ผลิตรายการและโปรดิวเซอร์ (Media Producer)', category: 'สื่อสารและสร้างสรรค์', icon: 'Clapperboard',
+        desc: 'ควบคุมการถ่ายทำรายการ โฆษณา หรือคอนเทนต์ให้สนุก น่าตื่นเต้น และเสร็จทันเวลา',
+        reason: 'บรรยากาศกองถ่ายที่ไม่ซ้ำจำเจและต้องแก้ปัญหาเฉพาะหน้าเข้ากับ ESTP สุด ๆ',
+        skills: ['การบริหารกองถ่าย', 'การแก้ปัญหาเฉพาะหน้า', 'สายตาด้านความบันเทิง'],
+        subjects: ['ศิลปะและสื่อ', 'การงานอาชีพ', 'ภาษาอังกฤษ'] },
+      { id: 'estp-5', mbti: ['ESTP', 'ESFP'], title: 'มัคคุเทศก์และนักท่องเที่ยวผจญภัย (Adventure Guide)', category: 'ธุรกิจและการจัดการ', icon: 'MapPin',
+        desc: 'นำเที่ยวเชิงผจญภัย ธรรมชาติ และวัฒนธรรม พร้อมดูแลความปลอดภัยและสร้างความสนุก',
+        reason: 'ได้เดินทางไปสถานที่ใหม่ ๆ พบปะผู้คน และแบ่งปันประสบการณ์สุดตื่นเต้น',
+        skills: ['การสื่อสารและเล่าเรื่อง', 'ความรู้เส้นทางและความปลอดภัย', 'ภาษาต่างประเทศ'],
+        subjects: ['ภูมิศาสตร์และสังคม', 'ภาษาอังกฤษ', 'พลศึกษา'] },
+
+      // ESFP
+      { id: 'esfp-1', mbti: ['ESFP', 'ENFP'], title: 'นักแสดงและศิลปิน (Actor & Performer)', category: 'สื่อสารและสร้างสรรค์', icon: 'Drama',
+        desc: 'ถ่ายทอดบทบาทการแสดง ร้องเพลง หรือเต้นบนเวทีและหน้ากล้องเพื่อสร้างความสุขให้ผู้ชม',
+        reason: 'ESFP มีเสน่ห์ธรรมชาติ กล้าแสดงออก และเข้าถึงอารมณ์ของตัวละครได้สดใส',
+        skills: ['การแสดงและการใช้เสียง', 'ความมั่นใจบนเวที', 'การทำงานร่วมกับทีมแสดง'],
+        subjects: ['ศิลปะการแสดงและดนตรี', 'ภาษาไทย', 'พลศึกษา'] },
+      { id: 'esfp-2', mbti: ['ESFP', 'ENFP'], title: 'ครีเอเตอร์สายไลฟ์สไตล์และรีวิว (Lifestyle Influencer)', category: 'สื่อสารและสร้างสรรค์', icon: 'Sparkles',
+        desc: 'แบ่งปันเรื่องราวท่องเที่ยว อาหาร แฟชั่น และแรงบันดาลใจดี ๆ ผ่านโซเชียลมีเดีย',
+        reason: 'ความเป็นธรรมชาติ สดใส และจริงใจทำให้ผู้ติดตามรู้สึกเหมือนมีเพื่อนสนิทมาเล่าให้ฟัง',
+        skills: ['การพูดเล่าเรื่องสนุก ๆ', 'การถ่ายภาพและวิดีโอ', 'การสร้างปฏิสัมพันธ์กับผู้ชม'],
+        subjects: ['ศิลปะ', 'ภาษาไทยและอังกฤษ', 'คอมพิวเตอร์'] },
+      { id: 'esfp-3', mbti: ['ESFP', 'ISFP'], title: 'เมคอัพอาร์ทิสต์และสไตลิสต์ (Makeup Artist & Stylist)', category: 'ศิลปะและการออกแบบ', icon: 'Wand2',
+        desc: 'ออกแบบลุคการแต่งหน้าและเสื้อผ้าเพื่อดึงความสวยงามและความมั่นใจของแต่ละคนออกมา',
+        reason: 'ได้ใช้ทักษะศิลปะบนใบหน้าพร้อมพูดคุยสร้างบรรยากาศที่สนุกสนานให้ลูกค้า',
+        skills: ['เทคนิคการแต่งหน้าและสีสัน', 'การออกแบบสไตล์บุคคล', 'มนุษยสัมพันธ์'],
+        subjects: ['ศิลปะ', 'สุขศึกษา', 'การงานอาชีพ'] },
+      { id: 'esfp-4', mbti: ['ESFP', 'ENFJ'], title: 'ครูสอนเต้น ดนตรี หรือแอโรบิก (Performing Arts Coach)', category: 'การศึกษา', icon: 'Music2',
+        desc: 'สอนทักษะการเต้น ร้องเพลง หรือการออกกำลังกายในบรรยากาศที่สนุกสนานเป็นกันเอง',
+        reason: 'พลังบวกและความร่าเริงช่วยให้ผู้เรียนกล้าขยับและสนุกกับการฝึกฝน',
+        skills: ['ทักษะดนตรี/การเต้น', 'การถ่ายทอดอย่างสนุกสนาน', 'การสร้างกำลังใจ'],
+        subjects: ['ดนตรีและนาฏศิลป์', 'พลศึกษา', 'จิตวิทยา'] },
+      { id: 'esfp-5', mbti: ['ESFP', 'ESFJ'], title: 'ผู้จัดงานแต่งงานและงานเฉลิมฉลอง (Event & Party Planner)', category: 'ธุรกิจและการจัดการ', icon: 'Heart',
+        desc: 'เนรมิตงานฉลอง วันเกิด และเทศกาลสำคัญให้เต็มไปด้วยความสวยงามและรอยยิ้ม',
+        reason: 'ได้ดูแลรายละเอียดความสนุก ความสวยงาม และเห็นผู้คนมีความสุขในวันพิเศษ',
+        skills: ['การออกแบบบรรยากาศงาน', 'การประสานงานผู้คน', 'การแก้ปัญหาเฉพาะหน้า'],
+        subjects: ['ศิลปะ', 'การงานอาชีพ', 'ภาษาไทยและอังกฤษ'] },
+    ];
+
+    // =========================================================================
+    // 7. LOCAL STORAGE KEYS & CALCULATION LOGIC
+    // =========================================================================
+    const STORAGE_KEYS = {
+      ANSWERS: 'dyw_mbti_answers_v1',
+      CURRENT_Q: 'dyw_mbti_current_q_v1',
+      RESULT: 'dyw_mbti_result_v1'
+    };
+
+    function calculateMBTIResult(answersMap) {
+      const dims = {
+        EI: { first: 'E', second: 'I', firstScore: 0, secondScore: 0 },
+        SN: { first: 'S', second: 'N', firstScore: 0, secondScore: 0 },
+        TF: { first: 'T', second: 'F', firstScore: 0, secondScore: 0 },
+        JP: { first: 'J', second: 'P', firstScore: 0, secondScore: 0 },
+      };
+
+      QUIZ_QUESTIONS.forEach((q) => {
+        const val = answersMap[q.id] || 3; // 1 to 5
+        const d = dims[q.dim];
+        // Map 1..5 to points:
+        // If target === d.first: value 5 -> +4 first, 4 -> +3 first, 3 -> +2 each, 2 -> +3 second, 1 -> +4 second
+        if (q.target === d.first) {
+          d.firstScore += (val - 1);
+          d.secondScore += (5 - val);
+        } else {
+          d.secondScore += (val - 1);
+          d.firstScore += (5 - val);
+        }
+      });
+
+      const breakdown = {};
+      let code = '';
+
+      Object.keys(dims).forEach((key) => {
+        const d = dims[key];
+        const total = d.firstScore + d.secondScore || 1;
+        let firstPct = Math.round((d.firstScore / total) * 100);
+        let secondPct = 100 - firstPct;
+        // Tie-breaker: favor first letter slightly if exact 50/50
+        const winner = d.firstScore >= d.secondScore ? d.first : d.second;
+        if (d.firstScore === d.secondScore) {
+          firstPct = 51;
+          secondPct = 49;
+        }
+        code += winner;
+        breakdown[key] = {
+          first: d.first,
+          second: d.second,
+          firstPct,
+          secondPct,
+          winner,
+          winnerPct: winner === d.first ? firstPct : secondPct
+        };
+      });
+
+      return {
+        type: code,
+        breakdown,
+        completedAt: new Date().toISOString()
+      };
+    }
+
+    // =========================================================================
+    // 8. REUSABLE COMPONENTS (NAVBAR, FOOTER, MODALS)
+    // =========================================================================
+    const Navbar = ({ activePage, onNavigate, savedResult }) => {
+      const [mobileOpen, setMobileOpen] = useState(false);
+
+      const navItems = [
+        { id: 'home', label: 'หน้าแรก', icon: 'Home' },
+        { id: 'quiz', label: 'แบบทดสอบ', icon: 'Sparkles' },
+        { id: 'types', label: '16 บุคลิก', icon: 'LayoutGrid' },
+        { id: 'careers', label: 'อาชีพที่เหมาะกับคุณ', icon: 'Briefcase' },
+      ];
+
+      const handleGo = (id) => {
+        onNavigate(id);
+        setMobileOpen(false);
+      };
+
+      return (
+        <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3">
+          <nav className="max-w-6xl mx-auto pastel-card px-4 sm:px-6 py-3 flex items-center justify-between">
+            {/* Logo */}
+            <button
+              onClick={() => handleGo('home')}
+              className="flex items-center gap-2.5 text-left group focus:outline-none"
+            >
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#C9B6F2] via-[#F9DDEB] to-[#DCEEFF] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+                <Icon name="Compass" size={22} className="text-[#5B3EA8]" />
+              </div>
+              <div>
+                <span className="font-en font-bold text-base sm:text-lg tracking-tight text-[#43356B] block leading-none">
+                  Discover Your World
+                </span>
+                <span className="text-[11px] text-[#7D6FA3] font-medium">
+                  โลกแห่งการค้นพบตัวตน MBTI
+                </span>
+              </div>
+            </button>
+
+            {/* Desktop Menu */}
+            <div className="hidden md:flex items-center gap-1.5 bg-[#F6F2FF] p-1.5 rounded-full">
+              {navItems.map((item) => {
+                const isActive = activePage === item.id || (item.id === 'quiz' && activePage === 'result');
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => handleGo(item.id)}
+                    className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold transition-all ${
+                      isActive
+                        ? 'bg-white text-[#5B3EA8] shadow-sm'
+                        : 'text-[#6A5D8F] hover:text-[#43356B] hover:bg-white/60'
+                    }`}
+                  >
+                    <Icon name={item.icon} size={16} />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Right Action / Saved Result Pill */}
+            <div className="hidden md:flex items-center gap-2">
+              {savedResult ? (
+                <button
+                  onClick={() => handleGo('result')}
+                  className="pastel-btn flex items-center gap-2 px-3.5 py-2 rounded-full bg-gradient-to-r from-[#E9DFFD] to-[#F9DDEB] text-[#5B3EA8] text-xs font-bold border border-white shadow-sm"
+                  title="ดูผลลัพธ์ล่าสุดของคุณ"
+                >
+                  <Icon name="Star" size={14} className="text-[#8B6CD9]" />
+                  <span>ผลของคุณ: {savedResult.type}</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => handleGo('quiz')}
+                  className="pastel-btn px-4 py-2 rounded-full bg-gradient-to-r from-[#9D7EE8] to-[#7D5CD4] text-white text-sm font-semibold shadow-sm"
+                >
+                  เริ่มทำแบบทดสอบ
+                </button>
+              )}
+            </div>
+
+            {/* Mobile Hamburger */}
+            <button
+              onClick={() => setMobileOpen(!mobileOpen)}
+              className="md:hidden p-2 rounded-xl bg-[#F3EDFF] text-[#5B3EA8]"
+              aria-label="เปิดเมนู"
+            >
+              <Icon name={mobileOpen ? 'X' : 'Menu'} size={22} />
+            </button>
+          </nav>
+
+          {/* Mobile Dropdown */}
+          {mobileOpen && (
+            <div className="md:hidden max-w-6xl mx-auto mt-2 pastel-card p-4 space-y-2 page-enter">
+              {navItems.map((item) => {
+                const isActive = activePage === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => handleGo(item.id)}
+                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-base font-semibold ${
+                      isActive ? 'bg-[#E9DFFD] text-[#5B3EA8]' : 'text-[#5A4E7C] hover:bg-[#F7F3FF]'
+                    }`}
+                  >
+                    <Icon name={item.icon} size={18} />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+              {savedResult && (
+                <button
+                  onClick={() => handleGo('result')}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-[#E9DFFD] to-[#F9DDEB] text-[#5B3EA8] font-bold"
+                >
+                  <Icon name="Star" size={16} />
+                  <span>ดูผลลัพธ์ล่าสุด ({savedResult.type})</span>
+                </button>
+              )}
+            </div>
+          )}
+        </header>
+      );
+    };
+
+    const Footer = ({ onNavigate }) => (
+      <footer className="mt-16 pb-10 px-4">
+        <div className="max-w-6xl mx-auto pastel-card p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-[#E9DFFD] flex items-center justify-center text-[#6A4BB8]">
+              <Icon name="Sparkles" size={20} />
+            </div>
+            <div>
+              <p className="font-en font-bold text-[#43356B]">Discover Your World</p>
+              <p className="text-xs text-[#7D6FA3]">
+                พื้นที่ปลอดภัยสำหรับเด็กและวัยรุ่นในการทำความรู้จักตัวตนและสำรวจเส้นทางอนาคต
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap justify-center gap-4 text-sm font-medium text-[#6A5D8F]">
+            <button onClick={() => onNavigate('home')} className="hover:text-[#43356B]">หน้าแรก</button>
+            <button onClick={() => onNavigate('quiz')} className="hover:text-[#43356B]">แบบทดสอบ 40 ข้อ</button>
+            <button onClick={() => onNavigate('types')} className="hover:text-[#43356B]">16 บุคลิกภาพ</button>
+            <button onClick={() => onNavigate('careers')} className="hover:text-[#43356B]">สำรวจอาชีพ</button>
+          </div>
+        </div>
+      </footer>
+    );
+
+    // =========================================================================
+    // 9. MODAL: PERSONALITY DETAIL & CAREER DETAIL
+    // =========================================================================
+    const PersonalityModal = ({ typeCode, onClose, onExploreCareers }) => {
+      if (!typeCode || !PERSONALITIES[typeCode]) return null;
+      const p = PERSONALITIES[typeCode];
+      const theme = GROUP_THEMES[p.group];
+
+      return (
+        <div className="fixed inset-0 z-50 bg-[#2E2547]/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto" onClick={onClose}>
+          <div
+            className="bg-white rounded-[28px] max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border-2 p-5 sm:p-8 relative page-enter"
+            style={{ borderColor: theme.border }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={onClose}
+              className="absolute top-4 right-4 w-10 h-10 rounded-full bg-[#F5F2FA] hover:bg-[#EAE3F7] flex items-center justify-center text-[#5A4E7C]"
+              aria-label="ปิดหน้าต่าง"
+            >
+              <Icon name="X" size={20} />
+            </button>
+
+            <div className="flex flex-col sm:flex-row items-center gap-5 pb-6 border-b border-slate-100">
+              <CharacterAvatar type={p.code} size={112} />
+              <div className="text-center sm:text-left">
+                <span
+                  className="inline-block px-3 py-1 rounded-full text-xs font-bold mb-2"
+                  style={{ backgroundColor: theme.badgeBg, color: theme.badgeText }}
+                >
+                  กลุ่ม {p.group} • {theme.nameTh}
+                </span>
+                <div className="flex items-baseline justify-center sm:justify-start gap-2.5">
+                  <h2 className="font-en text-3xl sm:text-4xl font-extrabold" style={{ color: theme.primary }}>
+                    {p.code}
+                  </h2>
+                  <span className="font-en text-lg font-bold text-[#5A4E7C]">{p.enTitle}</span>
+                </div>
+                <p className="text-base font-bold text-[#3D3554] mt-0.5">{p.thTitle}</p>
+              </div>
+            </div>
+
+            <div className="space-y-5 mt-5 text-sm sm:text-base">
+              <div className="p-4 rounded-2xl" style={{ backgroundColor: theme.bgSoft }}>
+                <p className="leading-relaxed text-[#3D3554]">{p.description}</p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-4 rounded-2xl bg-[#FFFDF8] border border-slate-100">
+                  <h4 className="font-bold text-[#3D3554] flex items-center gap-2 mb-2.5">
+                    <Icon name="Star" size={18} className="text-amber-400" />
+                    <span>จุดเด่นของฉัน</span>
+                  </h4>
+                  <ul className="space-y-2 text-sm text-[#554B73]">
+                    {p.strengths.map((s, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <span className="text-emerald-500 font-bold">•</span>
+                        <span>{s}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#FFFDF8] border border-slate-100">
+                  <h4 className="font-bold text-[#3D3554] flex items-center gap-2 mb-2.5">
+                    <Icon name="Sprout" size={18} className="text-emerald-500" />
+                    <span>สิ่งที่พัฒนาเพิ่มได้</span>
+                  </h4>
+                  <ul className="space-y-2 text-sm text-[#554B73]">
+                    {p.growth.map((g, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <span className="text-purple-400 font-bold">•</span>
+                        <span>{g}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-4 rounded-2xl bg-[#F9F7FF]">
+                  <h4 className="font-bold text-[#3D3554] flex items-center gap-2 mb-2">
+                    <Icon name="Sparkles" size={17} style={{ color: theme.primary }} />
+                    <span>ทักษะที่โดดเด่น</span>
+                  </h4>
+                  <div className="flex flex-wrap gap-1.5">
+                    {p.skills.map((sk, i) => (
+                      <span key={i} className="px-2.5 py-1 rounded-full bg-white text-xs font-semibold text-[#554B73] shadow-xs">
+                        {sk}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#F9F7FF]">
+                  <h4 className="font-bold text-[#3D3554] flex items-center gap-2 mb-2">
+                    <Icon name="Heart" size={17} className="text-pink-400" />
+                    <span>ความสนใจ</span>
+                  </h4>
+                  <div className="flex flex-wrap gap-1.5">
+                    {p.interests.map((it, i) => (
+                      <span key={i} className="px-2.5 py-1 rounded-full bg-white text-xs font-semibold text-[#554B73] shadow-xs">
+                        {it}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-[#FFF9F2] border border-[#FFE5D2]">
+                <h4 className="font-bold text-[#3D3554] flex items-center gap-2 mb-1">
+                  <Icon name="Sun" size={18} className="text-amber-500" />
+                  <span>สภาพแวดล้อมที่เหมาะสม</span>
+                </h4>
+                <p className="text-sm text-[#554B73] leading-relaxed">{p.environment}</p>
+              </div>
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-slate-100 flex flex-col sm:flex-row gap-3 justify-end">
+              <button
+                onClick={onClose}
+                className="px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-[#5A4E7C] font-semibold text-sm"
+              >
+                ปิดหน้าต่าง
+              </button>
+              <button
+                onClick={() => {
+                  onClose();
+                  onExploreCareers(p.code);
+                }}
+                className="pastel-btn px-6 py-2.5 rounded-full text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-md"
+                style={{ backgroundColor: theme.primary }}
+              >
+                <Icon name="Briefcase" size={16} />
+                <span>ดูอาชีพที่เหมาะกับ {p.code}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const CareerModal = ({ career, onClose, onSelectMbti }) => {
+      if (!career) return null;
+      return (
+        <div className="fixed inset-0 z-50 bg-[#2E2547]/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto" onClick={onClose}>
+          <div
+            className="bg-white rounded-[28px] max-w-xl w-full p-6 sm:p-8 shadow-2xl border-2 border-[#E9DFFD] relative page-enter"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={onClose}
+              className="absolute top-4 right-4 w-10 h-10 rounded-full bg-[#F5F2FA] hover:bg-[#EAE3F7] flex items-center justify-center text-[#5A4E7C]"
+            >
+              <Icon name="X" size={20} />
+            </button>
+
+            <div className="flex items-center gap-4 mb-5">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#E9DFFD] to-[#DCEEFF] flex items-center justify-center text-[#5B3EA8] shrink-0">
+                <Icon name={career.icon} size={32} />
+              </div>
+              <div>
+                <span className="inline-block px-3 py-0.5 rounded-full bg-[#F3EDFF] text-[#6A4BB8] text-xs font-bold mb-1">
+                  {career.category}
+                </span>
+                <h3 className="text-xl sm:text-2xl font-bold text-[#3D3554]">{career.title}</h3>
+              </div>
+            </div>
+
+            <div className="space-y-4 text-sm sm:text-base">
+              <div className="p-4 rounded-2xl bg-[#FFFDF8] border border-slate-100">
+                <h4 className="font-bold text-[#43356B] mb-1">ลักษณะงานที่ทำ</h4>
+                <p className="text-[#554B73] leading-relaxed">{career.desc}</p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-[#F4F0FF]">
+                <h4 className="font-bold text-[#5B3EA8] mb-1 flex items-center gap-1.5">
+                  <Icon name="Sparkles" size={16} />
+                  <span>เหตุผลที่อาจเหมาะกับบุคลิกภาพ</span>
+                </h4>
+                <p className="text-[#4E4273] leading-relaxed">{career.reason}</p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-4 rounded-2xl bg-[#EBF9F0]">
+                  <h4 className="font-bold text-[#267A4E] mb-2 flex items-center gap-1.5">
+                    <Icon name="Award" size={16} />
+                    <span>ทักษะที่ควรฝึกฝน</span>
+                  </h4>
+                  <ul className="space-y-1.5 text-sm text-[#2E5E44]">
+                    {career.skills.map((s, i) => (
+                      <li key={i}>• {s}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#EAF5FF]">
+                  <h4 className="font-bold text-[#23689B] mb-2 flex items-center gap-1.5">
+                    <Icon name="BookOpen" size={16} />
+                    <span>วิชาหรือความรู้ที่เกี่ยวข้อง</span>
+                  </h4>
+                  <ul className="space-y-1.5 text-sm text-[#2B5373]">
+                    {career.subjects.map((sub, i) => (
+                      <li key={i}>• {sub}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              <div>
+                <p className="text-xs font-bold text-[#7D6FA3] mb-2">บุคลิกภาพที่มักสนใจอาชีพนี้:</p>
+                <div className="flex flex-wrap gap-2">
+                  {career.mbti.map((code) => {
+                    const grp = PERSONALITIES[code]?.group || 'NT';
+                    const th = GROUP_THEMES[grp];
+                    return (
+                      <button
+                        key={code}
+                        onClick={() => {
+                          onClose();
+                          onSelectMbti(code);
+                        }}
+                        className="px-3 py-1 rounded-full text-xs font-bold transition-transform hover:scale-105"
+                        style={{ backgroundColor: th.badgeBg, color: th.badgeText }}
+                      >
+                        {code} – {PERSONALITIES[code]?.enTitle}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-slate-100 flex justify-end">
+              <button
+                onClick={onClose}
+                className="pastel-btn px-6 py-2.5 rounded-full bg-[#8B6CD9] text-white font-semibold text-sm"
+              >
+                เข้าใจแล้ว
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 10. PAGE 1: HOME PAGE
+    // =========================================================================
+    const HomePage = ({ onNavigate, onSelectType, savedResult }) => {
+      const sampleTypes = ['INFP', 'INTJ', 'ENFP', 'ISTJ'];
+
+      const dimensionsInfo = [
+        { pair: 'E / I', title: 'การรับพลังงานและการเข้าสังคม', desc: 'Extraversion (ชอบพบปะผู้คน) vs Introversion (ชอบใช้เวลาทบทวนกับตัวเอง)', bg: '#F3EDFF', color: '#6A4BB8' },
+        { pair: 'S / N', title: 'การรับรู้ข้อมูลและเรียนรู้สิ่งรอบตัว', desc: 'Sensing (เน้นข้อเท็จจริงและลงมือทำ) vs Intuition (เน้นจินตนาการและภาพรวม)', bg: '#EBF9F0', color: '#267A4E' },
+        { pair: 'T / F', title: 'วิธีการตัดสินใจเรื่องต่าง ๆ', desc: 'Thinking (ใช้เหตุผลและตรรกะ) vs Feeling (ใช้ความรู้สึกและความเห็นอกเห็นใจ)', bg: '#EAF5FF', color: '#23689B' },
+        { pair: 'J / P', title: 'รูปแบบการใช้ชีวิตและการวางแผน', desc: 'Judging (ชอบวางแผนเป็นระเบียบ) vs Perceiving (ชอบความยืดหยุ่นและอิสระ)', bg: '#FFF3E8', color: '#B85C23' },
+      ];
+
+      const benefits = [
+        { icon: 'Sparkles', title: 'เข้าใจจุดเด่นของตัวเอง', desc: 'รู้ว่าเราถนัดเรื่องอะไร และภูมิใจในความแตกต่างที่เป็นเอกลักษณ์ของตัวเอง', bg: '#F3EDFF', color: '#7D5CD4' },
+        { icon: 'HeartHandshake', title: 'เข้าใจเพื่อนและครอบครัวมากขึ้น', desc: 'เรียนรู้ว่าทำไมแต่ละคนถึงคิดและแสดงออกไม่เหมือนกัน ช่วยให้อยู่ร่วมกันอย่างมีความสุข', bg: '#EBF9F0', color: '#267A4E' },
+        { icon: 'Compass', title: 'ค้นพบแนวทางอาชีพในฝัน', desc: 'เห็นภาพสายการเรียน ทักษะที่ควรฝึก และอาชีพที่น่าสนใจที่สอดคล้องกับความชอบ', bg: '#EAF5FF', color: '#23689B' },
+      ];
+
+      return (
+        <div className="max-w-6xl mx-auto px-4 pt-6 space-y-14 page-enter">
+          {/* HERO SECTION */}
+          <section className="pastel-card p-6 sm:p-10 lg:p-12 relative overflow-hidden bg-gradient-to-br from-[#F4EEFF] via-[#FFFDF8] to-[#FCEBF5]">
+            {/* Decorative pastel clouds & stars */}
+            <div className="absolute -top-10 -right-10 w-52 h-52 rounded-full bg-[#DCEEFF]/50 blur-2xl pointer-events-none" />
+            <div className="absolute -bottom-12 -left-12 w-56 h-56 rounded-full bg-[#DDF2E4]/50 blur-2xl pointer-events-none" />
+
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7 text-center lg:text-left space-y-5">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 text-[#6A4BB8] text-xs sm:text-sm font-bold shadow-xs">
+                  <Icon name="Sparkles" size={16} className="text-amber-400" />
+                  <span>แบบทดสอบบุคลิกภาพสำหรับเด็กและวัยรุ่น • 40 คำถาม</span>
+                </div>
+
+                <h1 className="text-3xl sm:text-5xl font-extrabold text-[#3D3554] leading-tight">
+                  ค้นพบตัวตนที่แท้จริงของคุณ
+                </h1>
+
+                <p className="text-base sm:text-xl text-[#64578A] font-medium max-w-xl mx-auto lg:mx-0 leading-relaxed">
+                  มารู้จักตัวเอง ค้นหาจุดเด่น และค้นพบอาชีพในฝัน
+                </p>
+
+                <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
+                  <button
+                    onClick={() => onNavigate('quiz')}
+                    className="pastel-btn w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-to-r from-[#9D7EE8] via-[#8B6CD9] to-[#7453C9] text-white font-bold text-base sm:text-lg shadow-lg shadow-[#8B6CD9]/25 flex items-center justify-center gap-2.5"
+                  >
+                    <Icon name="Play" size={20} />
+                    <span>เริ่มทำแบบทดสอบ</span>
+                  </button>
+
+                  <button
+                    onClick={() => onNavigate('types')}
+                    className="pastel-btn w-full sm:w-auto px-7 py-4 rounded-full bg-white hover:bg-[#F7F3FF] text-[#5B3EA8] font-bold text-base border border-[#E2D6FA] flex items-center justify-center gap-2"
+                  >
+                    <Icon name="Users" size={18} />
+                    <span>สำรวจ 16 บุคลิกภาพ</span>
+                  </button>
+                </div>
+
+                {savedResult && (
+                  <div className="pt-1">
+                    <button
+                      onClick={() => onNavigate('result')}
+                      className="inline-flex items-center gap-2 text-sm font-bold text-[#6A4BB8] hover:underline"
+                    >
+                      <Icon name="History" size={15} />
+                      <span>ดูผลลัพธ์ล่าสุดของคุณ ({savedResult.type} – {PERSONALITIES[savedResult.type]?.enTitle}) →</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Hero Cute Characters Showcase */}
+              <div className="lg:col-span-5 flex flex-col items-center">
+                <div className="relative w-full max-w-sm">
+                  <div className="grid grid-cols-2 gap-4 items-center justify-items-center animate-float">
+                    <div className="pastel-card p-3.5 flex flex-col items-center bg-white/95 -rotate-2">
+                      <CharacterAvatar type="INFP" size={96} />
+                      <span className="font-en font-extrabold text-sm text-[#267A4E] mt-2">INFP</span>
+                      <span className="text-[11px] text-[#6A5D8F]">นักฝันผู้เปี่ยมเมตตา</span>
+                    </div>
+                    <div className="pastel-card p-3.5 flex flex-col items-center bg-white/95 rotate-2 translate-y-4">
+                      <CharacterAvatar type="INTJ" size={96} />
+                      <span className="font-en font-extrabold text-sm text-[#6A4BB8] mt-2">INTJ</span>
+                      <span className="text-[11px] text-[#6A5D8F]">นักวางแผนผู้รอบรู้</span>
+                    </div>
+                    <div className="pastel-card p-3.5 flex flex-col items-center bg-white/95 rotate-1">
+                      <CharacterAvatar type="ISTJ" size={96} />
+                      <span className="font-en font-extrabold text-sm text-[#23689B] mt-2">ISTJ</span>
+                      <span className="text-[11px] text-[#6A5D8F]">นักจัดระบบผู้มีระเบียบ</span>
+                    </div>
+                    <div className="pastel-card p-3.5 flex flex-col items-center bg-white/95 -rotate-2 translate-y-4">
+                      <CharacterAvatar type="ISFP" size={96} />
+                      <span className="font-en font-extrabold text-sm text-[#B85C23] mt-2">ISFP</span>
+                      <span className="text-[11px] text-[#6A5D8F]">นักสร้างสรรค์รักอิสระ</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* SECTION: WHAT IS MBTI */}
+          <section className="space-y-6">
+            <div className="text-center max-w-2xl mx-auto space-y-2">
+              <span className="inline-block px-3.5 py-1 rounded-full bg-[#E9DFFD] text-[#6A4BB8] text-xs font-bold">
+                ทำความรู้จักเครื่องมือค้นหาตัวตน
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#3D3554]">
+                MBTI คืออะไร?
+              </h2>
+              <p className="text-sm sm:text-base text-[#64578A] leading-relaxed">
+                <strong>MBTI (Myers-Briggs Type Indicator)</strong> คือแนวคิดที่ช่วยแบ่งรูปแบบความถนัดทางบุคลิกภาพออกเป็น 16 แบบ จาก 4 มิติพื้นฐาน ไม่ได้บอกว่าแบบไหนดีกว่ากัน แต่ช่วยให้เราเข้าใจสไตล์การคิด การเรียนรู้ และจุดแข็งเฉพาะตัวของเรา
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {dimensionsInfo.map((d, idx) => (
+                <div key={idx} className="pastel-card p-5 flex flex-col justify-between">
+                  <div>
+                    <span
+                      className="font-en inline-block px-3 py-1 rounded-xl text-sm font-extrabold mb-3"
+                      style={{ backgroundColor: d.bg, color: d.color }}
+                    >
+                      {d.pair}
+                    </span>
+                    <h3 className="font-bold text-base text-[#3D3554] mb-1.5">{d.title}</h3>
+                    <p className="text-xs sm:text-sm text-[#64578A] leading-relaxed">{d.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* SECTION: 4 PERSONALITY GROUPS */}
+          <section className="space-y-6">
+            <div className="text-center max-w-2xl mx-auto space-y-2">
+              <span className="inline-block px-3.5 py-1 rounded-full bg-[#F9DDEB] text-[#9E4770] text-xs font-bold">
+                4 กลุ่มบุคลิกภาพหลัก
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#3D3554]">
+                4 ดินแดนแห่งบุคลิกภาพ
+              </h2>
+              <p className="text-sm sm:text-base text-[#64578A]">
+                ทั้ง 16 บุคลิกภาพแบ่งออกเป็น 4 กลุ่มใหญ่ตามสไตล์การคิดและการใช้ชีวิต
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {Object.values(GROUP_THEMES).map((grp) => {
+                const members = Object.values(PERSONALITIES).filter((p) => p.group === grp.code);
+                return (
+                  <div
+                    key={grp.code}
+                    className="pastel-card p-6 border-2 flex flex-col justify-between transition-transform hover:-translate-y-1"
+                    style={{ borderColor: grp.border, backgroundColor: grp.bgSoft }}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <span
+                          className="font-en px-3 py-1 rounded-full text-sm font-extrabold"
+                          style={{ backgroundColor: '#FFFFFF', color: grp.primary }}
+                        >
+                          กลุ่ม {grp.code}
+                        </span>
+                        <span className="font-en text-xs font-bold" style={{ color: grp.badgeText }}>
+                          {grp.nameEn}
+                        </span>
+                      </div>
+                      <h3 className="text-lg font-extrabold text-[#3D3554] mb-2">{grp.nameTh}</h3>
+                      <p className="text-xs sm:text-sm text-[#554B73] leading-relaxed mb-4">{grp.desc}</p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-white/80">
+                      {members.map((m) => (
+                        <button
+                          key={m.code}
+                          onClick={() => onSelectType(m.code)}
+                          className="font-en px-2.5 py-1 rounded-lg bg-white text-xs font-bold shadow-xs hover:scale-105 transition-transform"
+                          style={{ color: grp.primary }}
+                        >
+                          {m.code}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* SECTION: SAMPLE CHARACTERS */}
+          <section className="space-y-6">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#3D3554]">
+                  ตัวอย่างตัวละครบุคลิกภาพ
+                </h2>
+                <p className="text-sm text-[#64578A]">คลิกที่การ์ดเพื่อทำความรู้จักตัวละครแต่ละแบบ</p>
+              </div>
+              <button
+                onClick={() => onNavigate('types')}
+                className="pastel-btn px-5 py-2.5 rounded-full bg-[#F3EDFF] hover:bg-[#E9DFFD] text-[#5B3EA8] text-sm font-bold flex items-center gap-1.5"
+              >
+                <span>ดูทั้งหมด 16 แบบ</span>
+                <Icon name="ArrowRight" size={16} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {sampleTypes.map((code) => {
+                const p = PERSONALITIES[code];
+                const th = GROUP_THEMES[p.group];
+                return (
+                  <div
+                    key={code}
+                    onClick={() => onSelectType(code)}
+                    className="pastel-card p-5 cursor-pointer border-2 transition-all hover:-translate-y-1.5 flex flex-col items-center text-center"
+                    style={{ borderColor: th.border }}
+                  >
+                    <CharacterAvatar type={code} size={104} className="mb-3" />
+                    <span
+                      className="px-2.5 py-0.5 rounded-full text-[11px] font-bold mb-1"
+                      style={{ backgroundColor: th.badgeBg, color: th.badgeText }}
+                    >
+                      {p.group} • {th.nameEn}
+                    </span>
+                    <h3 className="font-en text-2xl font-extrabold text-[#3D3554]">{p.code}</h3>
+                    <p className="font-en text-xs font-bold text-[#7D6FA3] mb-1">{p.enTitle}</p>
+                    <p className="text-sm font-bold mb-2" style={{ color: th.primary }}>{p.thTitle}</p>
+                    <p className="text-xs text-[#64578A] line-clamp-2">{p.shortDesc}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* SECTION: BENEFITS */}
+          <section className="pastel-card p-6 sm:p-10 bg-gradient-to-r from-[#FFFDF8] via-[#F7F3FF] to-[#EBF9F0]">
+            <div className="text-center max-w-xl mx-auto mb-8">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#3D3554] mb-2">
+                ประโยชน์ของการค้นหาตัวเองตั้งแต่วัยเรียน
+              </h2>
+              <p className="text-sm text-[#64578A]">
+                ยิ่งรู้จักตัวเองเร็วเท่าไร ยิ่งเลือกเส้นทางที่ใช่และมีความสุขได้ง่ายขึ้น
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {benefits.map((b, i) => (
+                <div key={i} className="bg-white/90 rounded-3xl p-6 shadow-xs border border-white">
+                  <div
+                    className="w-12 h-12 rounded-2xl flex items-center justify-center mb-4"
+                    style={{ backgroundColor: b.bg, color: b.color }}
+                  >
+                    <Icon name={b.icon} size={24} />
+                  </div>
+                  <h3 className="text-lg font-bold text-[#3D3554] mb-2">{b.title}</h3>
+                  <p className="text-sm text-[#64578A] leading-relaxed">{b.desc}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-8 text-center">
+              <button
+                onClick={() => onNavigate('quiz')}
+                className="pastel-btn px-8 py-3.5 rounded-full bg-[#8B6CD9] hover:bg-[#7656C7] text-white font-bold text-base shadow-md inline-flex items-center gap-2"
+              >
+                <Icon name="Sparkles" size={18} />
+                <span>พร้อมแล้ว! ไปเริ่มทำแบบทดสอบกันเลย</span>
+              </button>
+            </div>
+          </section>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 11. PAGE 2: PERSONALITY QUIZ (40 QUESTIONS + SUMMARY STEP)
+    // =========================================================================
+    const QuizPage = ({ answers, setAnswers, currentIdx, setCurrentIdx, onComplete }) => {
+      const [showSummary, setShowSummary] = useState(false);
+      const [warningMsg, setWarningMsg] = useState('');
+
+      const totalQ = QUIZ_QUESTIONS.length;
+      const question = QUIZ_QUESTIONS[currentIdx];
+      const currentAnswer = answers[question.id];
+      const answeredCount = Object.keys(answers).length;
+      const progressPct = Math.round(((currentIdx + 1) / totalQ) * 100);
+
+      const handleSelectOption = (val) => {
+        setWarningMsg('');
+        setAnswers((prev) => ({ ...prev, [question.id]: val }));
+      };
+
+      const handleNext = () => {
+        if (!currentAnswer) {
+          setWarningMsg('กรุณาเลือกคำตอบที่ตรงกับความรู้สึกของคุณก่อนไปข้อถัดไปนะ');
+          return;
+        }
+        setWarningMsg('');
+        if (currentIdx < totalQ - 1) {
+          setCurrentIdx(currentIdx + 1);
+        } else {
+          setShowSummary(true);
+        }
+      };
+
+      const handlePrev = () => {
+        setWarningMsg('');
+        if (showSummary) {
+          setShowSummary(false);
+          return;
+        }
+        if (currentIdx > 0) {
+          setCurrentIdx(currentIdx - 1);
+        }
+      };
+
+      const handleResetQuiz = () => {
+        setAnswers({});
+        setCurrentIdx(0);
+        setShowSummary(false);
+        setWarningMsg('');
+      };
+
+      // Summary screen before calculating result
+      if (showSummary) {
+        const unansweredQuestions = QUIZ_QUESTIONS.filter((q) => !answers[q.id]);
+        const isAllComplete = unansweredQuestions.length === 0;
+
+        return (
+          <div className="max-w-3xl mx-auto px-4 pt-8 page-enter">
+            <div className="pastel-card p-6 sm:p-10 text-center space-y-6">
+              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#E9DFFD] to-[#DDF2E4] mx-auto flex items-center justify-center text-[#5B3EA8] shadow-inner">
+                <Icon name="CheckCircle2" size={42} />
+              </div>
+
+              <div>
+                <span className="inline-block px-3.5 py-1 rounded-full bg-[#E9DFFD] text-[#6A4BB8] text-xs font-bold mb-2">
+                  สรุปการทำแบบทดสอบ
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#3D3554]">
+                  คุณตอบคำถามครบ {answeredCount} / {totalQ} ข้อแล้ว!
+                </h2>
+                <p className="text-sm sm:text-base text-[#64578A] mt-2">
+                  สามารถตรวจสอบหรือคลิกที่หมายเลขข้อด้านล่างเพื่อกลับไปแก้ไขคำตอบได้ก่อนดูผลลัพธ์จริง
+                </p>
+              </div>
+
+              {/* Quick Question Navigator Grid */}
+              <div className="bg-[#FFFDF8] p-4 sm:p-5 rounded-3xl border border-[#EFE9FA]">
+                <p className="text-xs font-bold text-[#7D6FA3] mb-3 text-left">
+                  คลิกหมายเลขข้อเพื่อแก้ไขคำตอบ:
+                </p>
+                <div className="grid grid-cols-8 sm:grid-cols-10 gap-2">
+                  {QUIZ_QUESTIONS.map((q, idx) => {
+                    const ans = answers[q.id];
+                    return (
+                      <button
+                        key={q.id}
+                        onClick={() => {
+                          setCurrentIdx(idx);
+                          setShowSummary(false);
+                        }}
+                        className={`h-9 rounded-xl text-xs font-bold transition-all ${
+                          ans
+                            ? 'bg-[#E9DFFD] text-[#5B3EA8] hover:bg-[#D7C4FA]'
+                            : 'bg-rose-100 text-rose-600 border border-rose-300'
+                        }`}
+                        title={`ข้อ ${q.id}: ${ans ? LIKERT_OPTIONS.find(o => o.value === ans)?.label : 'ยังไม่ตอบ'}`}
+                      >
+                        {q.id}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {!isAllComplete && (
+                <div className="p-3 rounded-2xl bg-rose-50 text-rose-600 text-sm font-semibold">
+                  ยังมีคำถามที่ยังไม่ได้ตอบอีก {unansweredQuestions.length} ข้อ กรุณาคลิกที่หมายเลขสีแดงเพื่อตอบให้ครบก่อนนะ
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                <button
+                  onClick={handlePrev}
+                  className="pastel-btn w-full sm:w-auto px-6 py-3.5 rounded-full bg-slate-100 hover:bg-slate-200 text-[#5A4E7C] font-bold text-sm flex items-center justify-center gap-2"
+                >
+                  <Icon name="ArrowLeft" size={18} />
+                  <span>ย้อนกลับไปข้อสุดท้าย</span>
+                </button>
+
+                <button
+                  disabled={!isAllComplete}
+                  onClick={onComplete}
+                  className="pastel-btn w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-to-r from-[#9D7EE8] to-[#7453C9] disabled:opacity-50 text-white font-bold text-base shadow-lg flex items-center justify-center gap-2"
+                >
+                  <Icon name="Sparkles" size={20} />
+                  <span>คำนวณผลบุคลิกภาพของฉัน!</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="max-w-3xl mx-auto px-4 pt-6 sm:pt-8 page-enter">
+          {/* Top Progress Card */}
+          <div className="pastel-card p-4 sm:p-6 mb-5">
+            <div className="flex items-center justify-between text-xs sm:text-sm font-bold text-[#5A4E7C] mb-2.5">
+              <span className="flex items-center gap-1.5">
+                <Icon name="Sparkles" size={16} className="text-[#8B6CD9]" />
+                <span>ความคืบหน้าแบบทดสอบ</span>
+              </span>
+              <span className="px-3 py-1 rounded-full bg-[#F3EDFF] text-[#6A4BB8]">
+                ข้อที่ {currentIdx + 1} / {totalQ} ({answeredCount} ข้อที่ตอบแล้ว)
+              </span>
+            </div>
+
+            <div className="w-full h-3.5 bg-[#EFE9FA] rounded-full overflow-hidden p-0.5">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#C9B6F2] via-[#9D7EE8] to-[#7D5CD4] transition-all duration-300"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Question Card */}
+          <div className="pastel-card p-6 sm:p-10 relative">
+            <div className="flex items-center justify-between mb-6">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FFF3E8] text-[#B85C23] text-xs sm:text-sm font-bold">
+                <Icon name="HelpCircle" size={16} />
+                <span>คำถามข้อที่ {question.id} จาก {totalQ}</span>
+              </span>
+
+              {answeredCount > 0 && (
+                <button
+                  onClick={handleResetQuiz}
+                  className="text-xs text-[#8C7FA8] hover:text-rose-500 font-semibold flex items-center gap-1"
+                  title="ล้างคำตอบและเริ่มใหม่"
+                >
+                  <Icon name="RotateCcw" size={14} />
+                  <span>เริ่มใหม่</span>
+                </button>
+              )}
+            </div>
+
+            {/* Question Text */}
+            <div className="min-h-[96px] flex items-center justify-center text-center mb-8">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#3D3554] leading-relaxed">
+                “{question.text}”
+              </h2>
+            </div>
+
+            {/* 5-Level Likert Options */}
+            <div className="space-y-3">
+              {LIKERT_OPTIONS.map((opt) => {
+                const isSelected = currentAnswer === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    onClick={() => handleSelectOption(opt.value)}
+                    className={`w-full p-3.5 sm:p-4 rounded-2xl border-2 text-left transition-all flex items-center justify-between gap-3 ${
+                      isSelected
+                        ? `${opt.color} shadow-sm scale-[1.01]`
+                        : 'border-[#EFE9FA] bg-[#FFFDF8] hover:bg-[#F8F5FF] text-[#4B416B]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <div
+                        className={`w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                          isSelected ? 'border-current bg-white' : 'border-[#D5C9F0] bg-white'
+                        }`}
+                      >
+                        {isSelected && <div className="w-3.5 h-3.5 rounded-full bg-current" />}
+                      </div>
+                      <div>
+                        <p className="font-bold text-base sm:text-lg leading-tight">{opt.label}</p>
+                        <p className="text-xs opacity-80 mt-0.5">{opt.sub}</p>
+                      </div>
+                    </div>
+
+                    {isSelected && (
+                      <span className="px-2.5 py-1 rounded-full bg-white/90 text-xs font-bold shrink-0">
+                        เลือกแล้ว
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Validation Message */}
+            {warningMsg && (
+              <div className="mt-5 p-3.5 rounded-2xl bg-[#FFF0F3] border border-rose-200 text-rose-600 text-sm font-semibold flex items-center gap-2">
+                <Icon name="AlertCircle" size={18} />
+                <span>{warningMsg}</span>
+              </div>
+            )}
+
+            {/* Navigation Buttons */}
+            <div className="mt-8 pt-5 border-t border-[#F3EEFC] flex items-center justify-between gap-3">
+              <button
+                onClick={handlePrev}
+                disabled={currentIdx === 0}
+                className="pastel-btn px-5 sm:px-6 py-3 rounded-full bg-[#F4F0FC] hover:bg-[#E9DFFD] disabled:opacity-40 disabled:pointer-events-none text-[#5B3EA8] font-bold text-sm sm:text-base flex items-center gap-2"
+              >
+                <Icon name="ArrowLeft" size={18} />
+                <span>ย้อนกลับ</span>
+              </button>
+
+              {answeredCount === totalQ && currentIdx < totalQ - 1 && (
+                <button
+                  onClick={() => setShowSummary(true)}
+                  className="text-xs sm:text-sm font-bold text-[#6A4BB8] underline"
+                >
+                  ไปหน้าสรุปผล
+                </button>
+              )}
+
+              <button
+                onClick={handleNext}
+                className={`pastel-btn px-6 sm:px-8 py-3 rounded-full font-bold text-sm sm:text-base flex items-center gap-2 shadow-md ${
+                  currentAnswer
+                    ? 'bg-gradient-to-r from-[#9D7EE8] to-[#7453C9] text-white'
+                    : 'bg-[#E5DDF7] text-[#8E7FB5]'
+                }`}
+              >
+                <span>{currentIdx === totalQ - 1 ? 'ตรวจสอบคำตอบ' : 'ถัดไป'}</span>
+                <Icon name="ArrowRight" size={18} />
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 12. PAGE 3: RESULT PAGE
+    // =========================================================================
+    const ResultPage = ({ result, onRetake, onExploreCareers, onNavigate }) => {
+      const [copied, setCopied] = useState(false);
+
+      if (!result || !PERSONALITIES[result.type]) {
+        return (
+          <div className="max-w-xl mx-auto px-4 pt-12 text-center page-enter">
+            <div className="pastel-card p-8 space-y-4">
+              <CharacterAvatar type="INFP" size={100} className="mx-auto" />
+              <h2 className="text-2xl font-extrabold text-[#3D3554]">ยังไม่มีผลลัพธ์แบบทดสอบ</h2>
+              <p className="text-sm text-[#64578A]">
+                มาทำแบบทดสอบ 40 ข้อเพื่อค้นพบบุคลิกภาพและอาชีพในฝันของคุณกันเถอะ!
+              </p>
+              <button
+                onClick={() => onNavigate('quiz')}
+                className="pastel-btn px-7 py-3.5 rounded-full bg-[#8B6CD9] text-white font-bold"
+              >
+                เริ่มทำแบบทดสอบเลย
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      const p = PERSONALITIES[result.type];
+      const theme = GROUP_THEMES[p.group];
+      const recommendedCareers = CAREERS_DATA.filter((c) => c.mbti.includes(p.code)).slice(0, 6);
+
+      const dimBars = [
+        { key: 'EI', leftLabel: 'E • เปิดเผยเข้าสังคม', rightLabel: 'I • โลกส่วนตัวลึกซึ้ง' },
+        { key: 'SN', leftLabel: 'S • ข้อเท็จจริงลงมือทำ', rightLabel: 'N • จินตนาการภาพรวม' },
+        { key: 'TF', leftLabel: 'T • เหตุผลและตรรกะ', rightLabel: 'F • ความรู้สึกเห็นใจ' },
+        { key: 'JP', leftLabel: 'J • วางแผนเป็นระบบ', rightLabel: 'P • ยืดหยุ่นรักอิสระ' },
+      ];
+
+      const handleShare = () => {
+        const shareText = `ผลทดสอบบุคลิกภาพ MBTI ของฉันจาก Discover Your World คือ ${p.code} (${p.enTitle} – ${p.thTitle})! จุดเด่น: ${p.strengths[0]}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareText).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2600);
+          });
+        } else {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2600);
+        }
+      };
+
+      return (
+        <div className="max-w-5xl mx-auto px-4 pt-6 sm:pt-8 space-y-8 page-enter">
+          {/* MAIN HERO RESULT CARD */}
+          <div
+            className={`pastel-card p-6 sm:p-10 border-2 bg-gradient-to-br ${theme.bgGradient} relative overflow-hidden`}
+            style={{ borderColor: theme.border }}
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              {/* Left Character & Code */}
+              <div className="lg:col-span-5 flex flex-col items-center text-center">
+                <span
+                  className="px-4 py-1 rounded-full text-xs sm:text-sm font-bold mb-4 bg-white shadow-xs"
+                  style={{ color: theme.primary }}
+                >
+                  ผลลัพธ์บุคลิกภาพของคุณคือ...
+                </span>
+
+                <div className="animate-float">
+                  <CharacterAvatar type={p.code} size={168} className="shadow-lg" />
+                </div>
+
+                <div className="mt-4">
+                  <span
+                    className="inline-block px-3 py-0.5 rounded-full text-xs font-bold mb-1"
+                    style={{ backgroundColor: '#FFFFFF', color: theme.badgeText }}
+                  >
+                    กลุ่ม {p.group} • {theme.nameTh}
+                  </span>
+                  <h1 className="font-en text-5xl sm:text-6xl font-extrabold tracking-tight" style={{ color: theme.primary }}>
+                    {p.code}
+                  </h1>
+                  <p className="font-en text-xl sm:text-2xl font-bold text-[#3D3554]">{p.enTitle}</p>
+                  <p className="text-lg font-extrabold mt-0.5" style={{ color: theme.primaryDark }}>
+                    {p.thTitle}
+                  </p>
+                </div>
+              </div>
+
+              {/* Right Description & 4 Dimension Bars */}
+              <div className="lg:col-span-7 space-y-5">
+                <div className="bg-white/90 rounded-3xl p-5 sm:p-6 shadow-xs">
+                  <h3 className="font-bold text-base text-[#3D3554] mb-2 flex items-center gap-2">
+                    <Icon name="Sparkles" size={18} style={{ color: theme.primary }} />
+                    <span>ตัวตนของคุณในแบบ {p.code}</span>
+                  </h3>
+                  <p className="text-sm sm:text-base text-[#4C426B] leading-relaxed">
+                    {p.description}
+                  </p>
+                </div>
+
+                {/* 4 Dimensions Percentage Breakdown */}
+                <div className="bg-white/90 rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
+                  <h3 className="font-bold text-sm sm:text-base text-[#3D3554]">
+                    สัดส่วนบุคลิกภาพทั้ง 4 มิติของคุณ
+                  </h3>
+
+                  {dimBars.map((bar) => {
+                    const stat = result.breakdown[bar.key];
+                    const isLeftWin = stat.winner === stat.first;
+                    return (
+                      <div key={bar.key} className="space-y-1">
+                        <div className="flex justify-between text-xs sm:text-sm font-bold">
+                          <span className={isLeftWin ? 'text-[#3D3554]' : 'text-[#8C7FA8]'}>
+                            {bar.leftLabel} ({stat.firstPct}%)
+                          </span>
+                          <span className={!isLeftWin ? 'text-[#3D3554]' : 'text-[#8C7FA8]'}>
+                            ({stat.secondPct}%) {bar.rightLabel}
+                          </span>
+                        </div>
+                        <div className="w-full h-3 bg-[#EFE9FA] rounded-full overflow-hidden flex">
+                          <div
+                            className={`h-full transition-all duration-500 ${isLeftWin ? `bg-gradient-to-r ${theme.barGradient}` : 'bg-[#D8CEF0]'}`}
+                            style={{ width: `${stat.firstPct}%` }}
+                          />
+                          <div
+                            className={`h-full transition-all duration-500 ${!isLeftWin ? `bg-gradient-to-r ${theme.barGradient}` : 'bg-[#D8CEF0]'}`}
+                            style={{ width: `${stat.secondPct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* DETAILED TRAITS GRID */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Strengths */}
+            <div className="pastel-card p-6 sm:p-7">
+              <h3 className="text-lg sm:text-xl font-extrabold text-[#3D3554] flex items-center gap-2.5 mb-4">
+                <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-500 flex items-center justify-center">
+                  <Icon name="Star" size={20} />
+                </div>
+                <span>จุดเด่นของฉัน</span>
+              </h3>
+              <ul className="space-y-3 text-sm sm:text-base text-[#4F456E]">
+                {p.strengths.map((item, i) => (
+                  <li key={i} className="flex items-start gap-2.5 bg-[#FFFDF8] p-3 rounded-2xl border border-slate-100">
+                    <Icon name="CheckCircle2" size={18} className="text-emerald-500 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Growth Areas */}
+            <div className="pastel-card p-6 sm:p-7">
+              <h3 className="text-lg sm:text-xl font-extrabold text-[#3D3554] flex items-center gap-2.5 mb-4">
+                <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                  <Icon name="Sprout" size={20} />
+                </div>
+                <span>สิ่งที่ควรพัฒนาเพิ่มเติม</span>
+              </h3>
+              <ul className="space-y-3 text-sm sm:text-base text-[#4F456E]">
+                {p.growth.map((item, i) => (
+                  <li key={i} className="flex items-start gap-2.5 bg-[#FFFDF8] p-3 rounded-2xl border border-slate-100">
+                    <Icon name="Sparkles" size={18} className="text-purple-400 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Skills & Interests */}
+            <div className="pastel-card p-6 sm:p-7 space-y-5">
+              <div>
+                <h3 className="text-lg font-extrabold text-[#3D3554] flex items-center gap-2 mb-3">
+                  <Icon name="Award" size={20} style={{ color: theme.primary }} />
+                  <span>ทักษะที่โดดเด่น</span>
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {p.skills.map((sk, i) => (
+                    <span
+                      key={i}
+                      className="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold"
+                      style={{ backgroundColor: theme.badgeBg, color: theme.badgeText }}
+                    >
+                      {sk}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-lg font-extrabold text-[#3D3554] flex items-center gap-2 mb-3">
+                  <Icon name="Heart" size={20} className="text-pink-400" />
+                  <span>ความสนใจและกิจกรรมที่ชอบ</span>
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {p.interests.map((it, i) => (
+                    <span
+                      key={i}
+                      className="px-3.5 py-1.5 rounded-full bg-[#F8F5FF] text-[#554B73] text-xs sm:text-sm font-semibold"
+                    >
+                      {it}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Ideal Environment & Suggested Careers Preview */}
+            <div className="pastel-card p-6 sm:p-7 space-y-5">
+              <div>
+                <h3 className="text-lg font-extrabold text-[#3D3554] flex items-center gap-2 mb-2">
+                  <Icon name="Sun" size={20} className="text-amber-500" />
+                  <span>สภาพแวดล้อมที่เหมาะสม</span>
+                </h3>
+                <p className="text-sm sm:text-base text-[#554B73] leading-relaxed bg-[#FFF9F2] p-3.5 rounded-2xl">
+                  {p.environment}
+                </p>
+              </div>
+
+              <div>
+                <h3 className="text-lg font-extrabold text-[#3D3554] flex items-center gap-2 mb-2.5">
+                  <Icon name="Briefcase" size={20} style={{ color: theme.primary }} />
+                  <span>อาชีพที่น่าสนใจสำหรับคุณ</span>
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {recommendedCareers.map((c) => (
+                    <span
+                      key={c.id}
+                      className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-bold text-[#3D3554]"
+                    >
+                      {c.title.split('(')[0].trim()}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ACTION BUTTONS */}
+          <div className="pastel-card p-6 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+            <button
+              onClick={() => onExploreCareers(p.code)}
+              className="pastel-btn w-full sm:w-auto px-7 py-3.5 rounded-full text-white font-bold text-base shadow-md flex items-center justify-center gap-2"
+              style={{ backgroundColor: theme.primary }}
+            >
+              <Icon name="Briefcase" size={19} />
+              <span>ดูอาชีพที่เหมาะกับฉัน</span>
+            </button>
+
+            <button
+              onClick={handleShare}
+              className="pastel-btn w-full sm:w-auto px-6 py-3.5 rounded-full bg-[#F3EDFF] hover:bg-[#E9DFFD] text-[#5B3EA8] font-bold text-base flex items-center justify-center gap-2"
+            >
+              <Icon name={copied ? 'Check' : 'Share2'} size={18} />
+              <span>{copied ? 'คัดลอกผลลัพธ์แล้ว!' : 'แชร์ผลลัพธ์'}</span>
+            </button>
+
+            <button
+              onClick={onRetake}
+              className="pastel-btn w-full sm:w-auto px-6 py-3.5 rounded-full bg-white hover:bg-slate-50 text-[#64578A] border border-slate-200 font-bold text-base flex items-center justify-center gap-2"
+            >
+              <Icon name="RotateCcw" size={18} />
+              <span>ทำแบบทดสอบใหม่</span>
+            </button>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 13. PAGE 4: CAREER FINDER
+    // =========================================================================
+    const CareerFinderPage = ({ selectedMbti, setSelectedMbti, savedResult, onSelectTypeModal }) => {
+      const [selectedCategory, setSelectedCategory] = useState('ALL');
+      const [searchQuery, setSearchQuery] = useState('');
+      const [selectedCareer, setSelectedCareer] = useState(null);
+
+      const allTypesList = Object.keys(PERSONALITIES);
+
+      const filteredCareers = useMemo(() => {
+        return CAREERS_DATA.filter((c) => {
+          const matchMbti = selectedMbti === 'ALL' || c.mbti.includes(selectedMbti);
+          const matchCat = selectedCategory === 'ALL' || c.category === selectedCategory;
+          const q = searchQuery.trim().toLowerCase();
+          const matchQuery =
+            !q ||
+            c.title.toLowerCase().includes(q) ||
+            c.desc.toLowerCase().includes(q) ||
+            c.skills.some((s) => s.toLowerCase().includes(q)) ||
+            c.subjects.some((sub) => sub.toLowerCase().includes(q));
+          return matchMbti && matchCat && matchQuery;
+        });
+      }, [selectedMbti, selectedCategory, searchQuery]);
+
+      const activePersonality = selectedMbti !== 'ALL' ? PERSONALITIES[selectedMbti] : null;
+      const activeTheme = activePersonality ? GROUP_THEMES[activePersonality.group] : null;
+
+      return (
+        <div className="max-w-6xl mx-auto px-4 pt-6 sm:pt-8 space-y-7 page-enter">
+          {/* Header Banner */}
+          <div className="pastel-card p-6 sm:p-9 bg-gradient-to-r from-[#DCEEFF]/70 via-[#FFFDF8] to-[#E9DFFD]/70">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div className="space-y-2">
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white text-[#5B3EA8] text-xs font-bold shadow-xs">
+                  <Icon name="Compass" size={15} />
+                  <span>Career Exploration • สำรวจเส้นทางอนาคต</span>
+                </span>
+                <h1 className="text-2xl sm:text-4xl font-extrabold text-[#3D3554]">
+                  อาชีพในฝันที่เหมาะกับตัวตนของคุณ
+                </h1>
+                <p className="text-sm sm:text-base text-[#64578A] max-w-2xl">
+                  เลือกดูอาชีพที่แนะนำตามบุคลิกภาพ MBTI หรือค้นหาตามความสนใจและวิชาที่ชอบ
+                </p>
+              </div>
+
+              {savedResult && selectedMbti !== savedResult.type && (
+                <button
+                  onClick={() => setSelectedMbti(savedResult.type)}
+                  className="pastel-btn px-5 py-3 rounded-full bg-white text-[#5B3EA8] font-bold text-sm shadow-sm border border-[#E2D6FA] flex items-center gap-2 shrink-0"
+                >
+                  <Icon name="Sparkles" size={16} />
+                  <span>กรองตามผลของฉัน ({savedResult.type})</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Search & Filters */}
+          <div className="pastel-card p-5 sm:p-6 space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+              {/* Search Box */}
+              <div className="md:col-span-7 relative">
+                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8E7FB5]">
+                  <Icon name="Search" size={19} />
+                </div>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="ค้นหาชื่ออาชีพ ทักษะ หรือวิชาที่ชอบ เช่น นักออกแบบ, เขียนโค้ด, ชีววิทยา..."
+                  className="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#F8F5FF] border border-[#E5DDF7] focus:outline-none focus:border-[#9D7EE8] text-sm sm:text-base text-[#3D3554]"
+                />
+              </div>
+
+              {/* MBTI Type Selector */}
+              <div className="md:col-span-5 flex items-center gap-2">
+                <label className="text-xs sm:text-sm font-bold text-[#5A4E7C] shrink-0">
+                  บุคลิกภาพ:
+                </label>
+                <select
+                  value={selectedMbti}
+                  onChange={(e) => setSelectedMbti(e.target.value)}
+                  className="w-full px-4 py-3 rounded-2xl bg-[#F8F5FF] border border-[#E5DDF7] font-bold text-sm text-[#43356B] focus:outline-none focus:border-[#9D7EE8]"
+                >
+                  <option value="ALL">แสดงทุกบุคลิกภาพ (16 แบบ)</option>
+                  {allTypesList.map((code) => (
+                    <option key={code} value={code}>
+                      {code} – {PERSONALITIES[code].enTitle} ({PERSONALITIES[code].thTitle})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Category Pills */}
+            <div className="flex flex-wrap gap-2">
+              {CAREER_CATEGORIES.map((cat) => {
+                const isActive = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={`px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all ${
+                      isActive
+                        ? 'bg-[#8B6CD9] text-white shadow-sm'
+                        : 'bg-[#F5F2FA] text-[#5A4E7C] hover:bg-[#EAE3F7]'
+                    }`}
+                  >
+                    <Icon name={cat.icon} size={15} />
+                    <span>{cat.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Active MBTI Banner if filtered */}
+          {activePersonality && activeTheme && (
+            <div
+              className="pastel-card p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 border-2"
+              style={{ borderColor: activeTheme.border, backgroundColor: activeTheme.bgSoft }}
+            >
+              <div className="flex items-center gap-3.5">
+                <CharacterAvatar type={activePersonality.code} size={60} />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-en text-xl font-extrabold" style={{ color: activeTheme.primary }}>
+                      {activePersonality.code}
+                    </span>
+                    <span className="font-bold text-sm sm:text-base text-[#3D3554]">
+                      {activePersonality.thTitle}
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#554B73]">{activePersonality.shortDesc}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedMbti('ALL')}
+                className="px-4 py-2 rounded-full bg-white text-xs font-bold text-[#5A4E7C] hover:bg-slate-50 shrink-0"
+              >
+                แสดงทุกบุคลิกภาพ
+              </button>
+            </div>
+          )}
+
+          {/* Career Cards Grid */}
+          {filteredCareers.length === 0 ? (
+            <div className="pastel-card p-10 text-center space-y-3">
+              <div className="w-16 h-16 rounded-full bg-[#F3EDFF] mx-auto flex items-center justify-center text-[#8B6CD9]">
+                <Icon name="SearchX" size={30} />
+              </div>
+              <h3 className="text-xl font-bold text-[#3D3554]">ไม่พบอาชีพที่ตรงกับตัวกรองนี้</h3>
+              <p className="text-sm text-[#64578A]">ลองเปลี่ยนคำค้นหา หรือเลือกหมวดหมู่เป็น “ทั้งหมด”</p>
+              <button
+                onClick={() => {
+                  setSelectedMbti('ALL');
+                  setSelectedCategory('ALL');
+                  setSearchQuery('');
+                }}
+                className="pastel-btn px-5 py-2.5 rounded-full bg-[#8B6CD9] text-white text-sm font-bold"
+              >
+                ล้างตัวกรองทั้งหมด
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {filteredCareers.map((career) => (
+                <div
+                  key={career.id}
+                  className="pastel-card p-6 flex flex-col justify-between hover:-translate-y-1 transition-all"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3 mb-4">
+                      <div className="w-13 h-13 p-3 rounded-2xl bg-gradient-to-br from-[#F3EDFF] to-[#EBF5FF] text-[#6A4BB8]">
+                        <Icon name={career.icon} size={26} />
+                      </div>
+                      <span className="px-3 py-1 rounded-full bg-[#F8F5FF] text-[#6A5D8F] text-[11px] font-bold">
+                        {career.category}
+                      </span>
+                    </div>
+
+                    <h3 className="text-lg font-extrabold text-[#3D3554] mb-2">{career.title}</h3>
+                    <p className="text-xs sm:text-sm text-[#554B73] leading-relaxed mb-3">
+                      {career.desc}
+                    </p>
+
+                    <div className="p-3 rounded-2xl bg-[#FFFDF8] border border-[#F2ECFA] mb-4">
+                      <p className="text-xs text-[#6A4BB8] font-semibold leading-relaxed">
+                        💡 {career.reason}
+                      </p>
+                    </div>
+
+                    {/* Skills & Subjects */}
+                    <div className="space-y-2 mb-4">
+                      <div>
+                        <span className="text-[11px] font-bold text-[#7D6FA3] block mb-1">ทักษะที่ควรฝึก:</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {career.skills.map((s, idx) => (
+                            <span key={idx} className="px-2.5 py-0.5 rounded-full bg-[#EBF9F0] text-[#267A4E] text-[11px] font-semibold">
+                              {s}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-bold text-[#7D6FA3] block mb-1">วิชาที่เกี่ยวข้อง:</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {career.subjects.map((sub, idx) => (
+                            <span key={idx} className="px-2.5 py-0.5 rounded-full bg-[#EAF5FF] text-[#23689B] text-[11px] font-semibold">
+                              {sub}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-1">
+                      {career.mbti.map((code) => {
+                        const th = GROUP_THEMES[PERSONALITIES[code].group];
+                        return (
+                          <span
+                            key={code}
+                            className="font-en px-2 py-0.5 rounded-md text-[11px] font-extrabold"
+                            style={{ backgroundColor: th.badgeBg, color: th.badgeText }}
+                          >
+                            {code}
+                          </span>
+                        );
+                      })}
+                    </div>
+
+                    <button
+                      onClick={() => setSelectedCareer(career)}
+                      className="pastel-btn px-4 py-2 rounded-full bg-[#F3EDFF] hover:bg-[#E9DFFD] text-[#5B3EA8] text-xs font-bold flex items-center gap-1"
+                    >
+                      <span>ดูรายละเอียดเพิ่มเติม</span>
+                      <Icon name="ChevronRight" size={14} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Friendly Disclaimer Note */}
+          <div className="pastel-card p-5 bg-[#FFF9F2] border border-[#FFE5D2] flex items-start gap-3">
+            <Icon name="Info" size={20} className="text-[#E08244] mt-0.5" />
+            <p className="text-xs sm:text-sm text-[#6B5344] leading-relaxed">
+              <strong>หมายเหตุ:</strong> ผลการแนะนำอาชีพเป็นเพียงแนวทางในการสำรวจความสนใจและจุดแข็งเบื้องต้นเท่านั้น ไม่ใช่ข้อจำกัดหรือคำตัดสินความสามารถของผู้ใช้ ทุกคนสามารถเรียนรู้ทักษะใหม่และเลือกประกอบอาชีพที่ตนเองรักได้เสมอ
+            </p>
+          </div>
+
+          <CareerModal
+            career={selectedCareer}
+            onClose={() => setSelectedCareer(null)}
+            onSelectMbti={(code) => onSelectTypeModal(code)}
+          />
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 14. PAGE 5: 16 PERSONALITIES GALLERY
+    // =========================================================================
+    const SixteenTypesPage = ({ onSelectType }) => {
+      const [groupFilter, setGroupFilter] = useState('ALL');
+      const [search, setSearch] = useState('');
+
+      const orderedCodes = [
+        'INTJ', 'INTP', 'ENTJ', 'ENTP',
+        'INFJ', 'INFP', 'ENFJ', 'ENFP',
+        'ISTJ', 'ISFJ', 'ESTJ', 'ESFJ',
+        'ISTP', 'ISFP', 'ESTP', 'ESFP'
+      ];
+
+      const filteredList = orderedCodes
+        .map((code) => PERSONALITIES[code])
+        .filter((p) => {
+          const matchGrp = groupFilter === 'ALL' || p.group === groupFilter;
+          const q = search.trim().toLowerCase();
+          const matchSearch =
+            !q ||
+            p.code.toLowerCase().includes(q) ||
+            p.enTitle.toLowerCase().includes(q) ||
+            p.thTitle.includes(q) ||
+            p.shortDesc.includes(q);
+          return matchGrp && matchSearch;
+        });
+
+      return (
+        <div className="max-w-6xl mx-auto px-4 pt-6 sm:pt-8 space-y-7 page-enter">
+          {/* Header & Filter Bar */}
+          <div className="pastel-card p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <Icon name="Crown" size={22} className="text-amber-400" />
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#3D3554]">
+                  16 บุคลิกภาพ MBTI
+                </h1>
+              </div>
+              <p className="text-sm sm:text-base text-[#64578A]">
+                ค้นพบตัวตนในแบบที่เป็นคุณ คลิกที่การ์ดแต่ละใบเพื่ออ่านข้อมูลเชิงลึกและจุดเด่น
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3">
+              {/* Group Filter Pills */}
+              <div className="flex flex-wrap gap-1.5 bg-[#F6F2FF] p-1.5 rounded-full">
+                <button
+                  onClick={() => setGroupFilter('ALL')}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                    groupFilter === 'ALL' ? 'bg-white text-[#5B3EA8] shadow-xs' : 'text-[#6A5D8F]'
+                  }`}
+                >
+                  ทั้งหมด (16)
+                </button>
+                {Object.values(GROUP_THEMES).map((g) => (
+                  <button
+                    key={g.code}
+                    onClick={() => setGroupFilter(g.code)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
+                      groupFilter === g.code ? 'bg-white shadow-xs' : 'opacity-80 hover:opacity-100'
+                    }`}
+                    style={{ color: g.primary }}
+                  >
+                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: g.primary }} />
+                    <span>{g.code}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Search Input */}
+              <div className="relative">
+                <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8E7FB5]">
+                  <Icon name="Search" size={16} />
+                </div>
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="ค้นหาบุคลิกภาพ..."
+                  className="w-full sm:w-52 pl-9 pr-3 py-2 rounded-full bg-[#F8F5FF] border border-[#E5DDF7] text-sm focus:outline-none focus:border-[#9D7EE8]"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* 4-Column Desktop Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {filteredList.map((p) => {
+              const th = GROUP_THEMES[p.group];
+              return (
+                <div
+                  key={p.code}
+                  onClick={() => onSelectType(p.code)}
+                  className="pastel-card p-5 cursor-pointer border-2 transition-all hover:-translate-y-1.5 flex flex-col justify-between items-center text-center group"
+                  style={{ borderColor: th.border }}
+                >
+                  <div className="w-full flex flex-col items-center">
+                    <CharacterAvatar
+                      type={p.code}
+                      size={112}
+                      className="mb-3.5 group-hover:scale-105 transition-transform"
+                    />
+
+                    <span
+                      className="px-3 py-0.5 rounded-full text-[11px] font-bold mb-1.5"
+                      style={{ backgroundColor: th.badgeBg, color: th.badgeText }}
+                    >
+                      {p.group} • {th.nameEn}
+                    </span>
+
+                    <h2 className="font-en text-2xl font-extrabold text-[#3D3554] tracking-tight">
+                      {p.code}
+                    </h2>
+                    <p className="font-en text-xs font-bold text-[#7D6FA3] mb-1">
+                      {p.enTitle}
+                    </p>
+                    <p className="text-sm font-extrabold mb-2.5" style={{ color: th.primary }}>
+                      {p.thTitle}
+                    </p>
+                    <p className="text-xs text-[#64578A] leading-relaxed mb-4">
+                      {p.shortDesc}
+                    </p>
+                  </div>
+
+                  <button
+                    className="w-full py-2.5 px-4 rounded-full text-xs font-bold flex items-center justify-center gap-1 transition-all group-hover:opacity-95"
+                    style={{ backgroundColor: th.badgeBg, color: th.badgeText }}
+                  >
+                    <span>ดูรายละเอียด</span>
+                    <Icon name="ChevronRight" size={14} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 15. MAIN APP CONTROLLER
+    // =========================================================================
+    const App = () => {
+      const [activePage, setActivePage] = useState('home');
+      const [modalTypeCode, setModalTypeCode] = useState(null);
+      const [careerFilterMbti, setCareerFilterMbti] = useState('ALL');
+
+      // Load quiz answers from localStorage
+      const [answers, setAnswers] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEYS.ANSWERS);
+          return saved ? JSON.parse(saved) : {};
+        } catch {
+          return {};
+        }
+      });
+
+      const [currentQIdx, setCurrentQIdx] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEYS.CURRENT_Q);
+          return saved ? Number(saved) : 0;
+        } catch {
+          return 0;
+        }
+      });
+
+      const [savedResult, setSavedResult] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEYS.RESULT);
+          return saved ? JSON.parse(saved) : null;
+        } catch {
+          return null;
+        }
+      });
+
+      // Persist answers & progress automatically
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEYS.ANSWERS, JSON.stringify(answers));
+        } catch {}
+      }, [answers]);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEYS.CURRENT_Q, String(currentQIdx));
+        } catch {}
+      }, [currentQIdx]);
+
+      useEffect(() => {
+        try {
+          if (savedResult) {
+            localStorage.setItem(STORAGE_KEYS.RESULT, JSON.stringify(savedResult));
+          }
+        } catch {}
+      }, [savedResult]);
+
+      const navigateTo = (page) => {
+        setActivePage(page);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      const handleCompleteQuiz = () => {
+        const computed = calculateMBTIResult(answers);
+        setSavedResult(computed);
+        navigateTo('result');
+      };
+
+      const handleRetakeQuiz = () => {
+        setAnswers({});
+        setCurrentQIdx(0);
+        navigateTo('quiz');
+      };
+
+      const handleExploreCareersForMbti = (code) => {
+        setCareerFilterMbti(code || 'ALL');
+        navigateTo('careers');
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col justify-between">
+          <div>
+            <Navbar
+              activePage={activePage}
+              onNavigate={navigateTo}
+              savedResult={savedResult}
+            />
+
+            <main>
+              {activePage === 'home' && (
+                <HomePage
+                  onNavigate={navigateTo}
+                  onSelectType={(code) => setModalTypeCode(code)}
+                  savedResult={savedResult}
+                />
+              )}
+
+              {activePage === 'quiz' && (
+                <QuizPage
+                  answers={answers}
+                  setAnswers={setAnswers}
+                  currentIdx={currentQIdx}
+                  setCurrentIdx={setCurrentQIdx}
+                  onComplete={handleCompleteQuiz}
+                />
+              )}
+
+              {activePage === 'result' && (
+                <ResultPage
+                  result={savedResult}
+                  onRetake={handleRetakeQuiz}
+                  onExploreCareers={handleExploreCareersForMbti}
+                  onNavigate={navigateTo}
+                />
+              )}
+
+              {activePage === 'careers' && (
+                <CareerFinderPage
+                  selectedMbti={careerFilterMbti}
+                  setSelectedMbti={setCareerFilterMbti}
+                  savedResult={savedResult}
+                  onSelectTypeModal={(code) => setModalTypeCode(code)}
+                />
+              )}
+
+              {activePage === 'types' && (
+                <SixteenTypesPage
+                  onSelectType={(code) => setModalTypeCode(code)}
+                />
+              )}
+            </main>
+          </div>
+
+          <Footer onNavigate={navigateTo} />
+
+          {/* Global Personality Detail Modal */}
+          <PersonalityModal
+            typeCode={modalTypeCode}
+            onClose={() => setModalTypeCode(null)}
+            onExploreCareers={handleExploreCareersForMbti}
+          />
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
